@@ -195,47 +195,61 @@ function restoreQuestion(){
    else localStorage.removeItem(draftKey())
  }catch{}
 }
-function showManualCopy(command){
- const box=$('#support-copy')
- box.hidden=false
- box.value=command
- box.focus()
- box.select()
- box.setSelectionRange(0,command.length)
- $('#support-status').textContent='Скопируйте выделенный текст целиком и отправьте его в чат с @'+botName+'.'
-}
-async function openSupportChat(text){
- const command='/support '+text
- const status=$('#support-status')
- const button=$('#question [type=submit]')
- button.disabled=true
- try{
-   // A link can lose its draft on mobile. Always leave a pasteable copy first.
-   await navigator.clipboard.writeText(command)
- }catch{
-   button.disabled=false
-   showManualCopy(command)
+let sendingQuestion=false
+async function submitQuestion(text){
+ if(sendingQuestion)return
+ const form=$('#question'),status=$('#support-status')
+ const field=form.querySelector('textarea'),button=form.querySelector('[type=submit]')
+ if(!telegram){status.textContent='Откройте приложение в Telegram.';return}
+ if(keyboard){
+   try{
+     status.textContent='Дождитесь номера обращения в чате с ботом.'
+     send('support',{text})
+   }catch{status.textContent='Не удалось отправить вопрос. Попробуйте ещё раз.'}
    return
  }
- button.disabled=false
- if(!help.open||!status.isConnected)return
- status.textContent='Команда скопирована. Вставьте её в чат, если поле пустое, и нажмите «Отправить». Дождитесь номера обращения.'
- const chat='https://t.me/'+botName
- const url=chat+'?text='+encodeURIComponent(command)
- const target=url.length<1900?url:chat
+ sendingQuestion=true
+ form.setAttribute('aria-busy','true')
+ field.readOnly=true
+ button.disabled=$('#clear-question').disabled=true
+ button.textContent='Отправляем…'
+ status.textContent='Ждём подтверждения Telegram…'
+ const controller=new AbortController()
+ const timeout=setTimeout(()=>controller.abort(),15000)
  try{
-   if(telegram)tg().openTelegramLink(target)
-   else window.open(target,'_blank','noopener,noreferrer')
+   const response=await fetch('https://nedovrach.devs.surf/api/support',{
+     method:'POST',headers:{'Content-Type':'application/json'},
+     credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
+     signal:controller.signal,body:JSON.stringify({text,initData:tg().initData})
+   })
+   if(response.status===401){
+     status.textContent='Откройте Mini App заново в Telegram и повторите отправку.'
+   }else if(response.status===429){
+     status.textContent='Подождите немного перед следующей отправкой.'
+   }else if(response.ok&&(await response.json()).ok===true){
+     rememberQuestion('')
+     field.value=''
+     status.textContent='Вопрос отправлен администратору.'
+   }else throw Error()
  }catch{
-   status.textContent='Команда скопирована. Откройте чат с ботом по ссылке ниже и отправьте её.'
+   status.textContent='Не удалось подтвердить отправку. Текст сохранён. Попробуйте позже.'
+ }finally{
+   clearTimeout(timeout)
+   sendingQuestion=false
+   form.removeAttribute('aria-busy')
+   field.readOnly=false
+   button.disabled=$('#clear-question').disabled=false
+   button.textContent='Отправить'
  }
 }
 function closeHelp(){
+ if(sendingQuestion)return
  help.close()
  helpPath=[]
  if(page==='home'&&tg()?.isVersionAtLeast('6.1'))tg().BackButton.hide()
 }
 function backHelp(){
+ if(sendingQuestion)return
  helpPath.pop()
  if(!helpPath.length){closeHelp();return}
  drawHelp()
@@ -253,11 +267,10 @@ function drawHelp(){
  <div class="choices"><button class="primary" data-help="write">Техпомощь</button>${backButton}</div></div>`
  if(step==='write')restoreQuestion()
  if(step==='write')body=`<form id="question">
-  <textarea aria-label="Текст вопроса" placeholder="Напишите свой вопрос…" maxlength="${keyboard?950:850}" required minlength="5">${esc(draft)}</textarea>
-  <p id="support-status" role="status">${keyboard?'После отправки бот пришлёт номер обращения в чат.':'Скопируем вопрос с командой /support и откроем чат. Если поле пустое, вставьте команду. Нажмите «Отправить» в Telegram и дождитесь номера обращения.'}</p>
-  <textarea hidden id="support-copy" aria-label="Команда для копирования" readonly></textarea>
-  <div class="choices"><button class="primary" type="submit">${keyboard?'Отправить':'Скопировать и в чат'}</button>${backButton}</div>
-  <div class="support-tools"><a href="https://t.me/${botName}" target="_blank" rel="noopener noreferrer">Чат с ботом</a>
+  <textarea aria-label="Текст вопроса" placeholder="Напишите свой вопрос…" maxlength="950" required minlength="5">${esc(draft)}</textarea>
+  <p id="support-status" role="status">${!telegram?'Для отправки откройте Mini App в Telegram.':keyboard?'Бот пришлёт номер обращения в чат.':'Вопрос и ваш профиль Telegram получит администратор.'}</p>
+  <div class="choices"><button class="primary" type="submit" ${telegram?'':'disabled'}>Отправить</button>${backButton}</div>
+  <div class="support-tools">
   <button type="button" id="clear-question">Очистить</button></div></form>`
  help.innerHTML=`<button class="close-help" aria-label="Закрыть" data-close>×</button>
   <div class="help-content"><div class="invitation"><i class="c0">${icon(step==='faq'?'CircleHelp':'MessageCircle')}</i>
@@ -272,24 +285,19 @@ function drawHelp(){
  field.oninput=()=>{
    rememberQuestion(field.value)
    field.setCustomValidity('')
-   $('#support-copy').hidden=true
    status.textContent=hint
  }
  $('#clear-question').onclick=()=>{field.value='';field.oninput();field.focus()}
  $('#question').onsubmit=e=>{
    e.preventDefault()
-   const text=field.value.trim().replace(/\s+/g,' ')
+   const text=field.value.trim()
    if(text.length<5){
      field.setCustomValidity('Напишите хотя бы 5 символов.')
      field.reportValidity()
      return
    }
    rememberQuestion(field.value)
-   if(!keyboard){openSupportChat(text);return}
-   try{
-     status.textContent='Дождитесь номера обращения в чате с ботом.'
-     send('support',{text})
-   }catch{showManualCopy('/support '+text)}
+   submitQuestion(text)
  }
 }
 function back(){
