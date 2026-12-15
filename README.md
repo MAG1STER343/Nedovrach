@@ -24,4 +24,4 @@ npx esbuild src/snow.js --bundle --format=esm --minify --outfile=snow.js
 node src/icons.cjs
 ```
 
-Three.js загружается только на главной странице, если разрешена анимация. Шрифт Manrope и иконки Lucide включены локально. Лицензии приведены в licenses.txt.
+Снег Three.js работает во всех разделах, если разрешена анимация. Без WebGL используется CSS. Шрифт Manrope и иконки Lucide включены локально. Лицензии приведены в licenses.txt.

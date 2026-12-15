@@ -33,7 +33,7 @@ input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;he
 .avatar,.controls button{justify-content:center;border-radius:50%;width:42px;height:42px;color:var(--accent)}
 main{padding:28px 0 60px}
 .hero{isolation:isolate;position:relative;overflow:hidden;background:#04142f url(banner.webp?v=2) right center/auto 100% no-repeat;border-radius:26px;box-shadow:inset 0 0 0 1px #afddff2e;display:flex;align-items:center;min-height:clamp(270px,27vw,318px);padding:32px 4.4%;margin-bottom:24px}
-.hero:before,.hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.hero:before{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .hero:before{content:"";background:linear-gradient(90deg,#061528 0%,#061528cd 19%,transparent 63%)}
 .hero>div{max-width:54%}
 small{color:#c4e2ff;font-weight:750;font-size:15px}
@@ -113,7 +113,7 @@ form input,input[type=search]{background:var(--bg);border-radius:12px;padding:14
 }
 @media(max-width:370px){.title{flex-wrap:wrap}.brand{font-size:16px}.group{font-size:11px}.hero{background-position:72% center}nav button{font-size:10px}.hero>div{max-width:54%}.hero .primary{white-space:nowrap}h1{font-size:21px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-.hero canvas{mask-image:linear-gradient(90deg,#0004,#0008 40%,#000 75%)}
+
 small span:first-letter{text-transform:uppercase}
 @media(max-width:370px){.hero .primary{font-size:12px;padding:10px}.hero .primary svg{width:15px}}
 .portrait{display:grid;place-items:center;border-radius:50%;overflow:hidden;position:relative;width:100%;height:100%;color:#ffe9ea;background:linear-gradient(135deg,#ad2437,#641327);font-weight:750;flex-shrink:0}
@@ -166,3 +166,47 @@ textarea{min-height:130px;resize:vertical}
  .hero .primary{white-space:nowrap}
 }
 @media(max-width:370px){.timetable .lesson i{display:none}.group{padding-inline:6px}.pick button svg{display:none}}
+
+/* Полупрозрачные панели на неподвижном зимнем фоне */
+:root{--dim:#c0cde0;--border:#d9ecff27;--accent:#ffabb2;
+ --rim:inset 0 1px 0 #ffffff4d,inset 1px 0 0 #ffffff14,inset 0 -1px 0 #c0dfff21,0 16px 48px #01091645;
+ --shine:inset 0 1px 0 #ffffff47,inset 0 -1px 1px #c2deff17,0 3px 10px #00122429}
+body{background:none;isolation:isolate}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+ radial-gradient(ellipse 62% 76% at -7% 45%,#4278aaa1,transparent 78%),
+ radial-gradient(ellipse 46% 55% at 104% 38%,#ac384f78,transparent 85%),
+ radial-gradient(ellipse 46% 59% at 73% 104%,#365f9999,transparent 84%),
+ radial-gradient(ellipse at 42% 12%,#203952,transparent 72%),#070f20}
+#snow{position:fixed;inset:0;width:100%;height:100%;z-index:20;pointer-events:none;user-select:none}
+header,.panel{backdrop-filter:blur(25px) saturate(145%);-webkit-backdrop-filter:blur(25px) saturate(145%)}
+header{background:linear-gradient(175deg,#cedfff18,transparent 58%),#07142788;border-bottom:1px solid #d4e7ff26}
+.panel,.timetable{border:1px solid #d9edff29;background:linear-gradient(147deg,#d0eaff1c 0%,#a6cdfb08 36%,transparent 60%,#a6dcff0d),#09162b75;box-shadow:var(--rim);border-radius:29px}
+.hero{box-shadow:var(--rim),inset 0 0 0 1px #dceeff42;border-radius:30px}
+.group,.controls button,.week button,.pick button,.portrait,.timetable .lesson,form input,input[type=search],#homework select,textarea{
+ border:1px solid #e0f0ff20;box-shadow:var(--shine);background:linear-gradient(155deg,#eaf5ff19,transparent),#0b1a304f}
+.timetable .lesson{border-left:3px solid var(--c);border-radius:19px;background:linear-gradient(120deg,#b4d6ff18,#bedffe06 60%),#0b19305c}
+.week button{border-radius:17px}
+.week [aria-pressed=true],.primary{border:1px solid #ffc2ca50;color:white;background:linear-gradient(168deg,#ff6073,#db1a39 47%,#a5122c);box-shadow:inset 0 1px 1px #fff9,inset 0 -3px 6px #7d061a44,0 6px 20px #a60c3266}
+.primary,.group,.pick button{border-radius:100px}
+nav .active,.line span,.line button{color:#ffc6cd;background:linear-gradient(145deg,#e4516944,#ad203b3d);box-shadow:inset 0 1px 0 #ff9dad52,inset 0 0 0 1px #ffb3be20}
+i{box-shadow:inset 0 1px 0 #ffffff3d,inset 0 0 0 1px #fff1}
+textarea::placeholder,input::placeholder{color:#bac7da}
+@media(max-width:850px){
+ nav{inset-inline:10px;bottom:max(9px,env(safe-area-inset-bottom));padding:6px;border-radius:26px;border:1px solid #ffffff36;box-shadow:var(--rim);background:linear-gradient(155deg,#cee3ff23,transparent 60%),#091528c9;backdrop-filter:blur(26px) saturate(165%);-webkit-backdrop-filter:blur(26px) saturate(165%)}
+ header{backdrop-filter:none;-webkit-backdrop-filter:none}
+ nav .active{border-radius:20px}
+ .panel,.hero{border-radius:23px}
+ .week button{border-radius:13px}
+ nav button{gap:3px;font-size:clamp(9px,2.65vw,11px);width:20%}
+ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+}
+@media(max-width:370px){nav{inset-inline:5px;padding:5px 2px}.group{font-size:10px}}
+@media(prefers-reduced-motion:reduce){#snow{display:none}}
+@media(prefers-reduced-transparency:reduce){.panel,header,nav{background:#102137;backdrop-filter:none}}
+@media(hover:hover){.timetable .lesson:hover,.pick button:hover,.week button:hover{transform:translateY(-2px);box-shadow:var(--shine),0 0 0 1px #ebf5ff63}}
+@media(prefers-reduced-motion:no-preference){
+ .soft-snow:after{content:"";position:fixed;inset:-200px -40px 0;pointer-events:none;z-index:20;
+ background:radial-gradient(circle at 15% 25%,#ffffff99 1px,transparent 1.7px),radial-gradient(circle at 68% 72%,#e3f3ff88 .7px,transparent 1.4px),radial-gradient(circle at 37% 80%,#ffffff55 1.3px,transparent 2px);
+ background-size:170px 200px;animation:fall 6s linear infinite}
+ @keyframes fall{0%{transform:translate(0,0)}50%{transform:translate(15px,100px)}100%{transform:translate(0,200px)}}
+}

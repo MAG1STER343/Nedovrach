@@ -4,7 +4,7 @@ const icon=n=>`<svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const params=new URLSearchParams(location.search)
 const tg=()=>window.Telegram?.WebApp
-let user,storeKey,tasks=[],group,data,stop,page='home',subject='',query=''
+let user,storeKey,tasks=[],group,data,page='home',subject='',query=''
 function read(k){try{return localStorage.getItem(k)}catch{return null}}
 function save(k,v){try{localStorage.setItem(k,v)}catch{alert('Хранилище недоступно. Изменения сохранятся только до закрытия приложения.')}}
 const roleNames={student:'Студент',assistant:'П. старосты',headman:'Староста',admin:'Администратор'}
@@ -86,7 +86,7 @@ function top(){
 }
 function hero(){
  const now=today(),list=items(now),name=user?.first_name
- return `<section class="hero" data-day="${now}" data-group="${group}" data-name="${esc(user?.first_name||'')}" ><canvas aria-hidden="true"></canvas><div>
+ return `<section class="hero" data-day="${now}"><div>
  <small>${icon('Snowflake')}<span>${fmt(now,{weekday:'long'})}, ${label(now)}</span></small>
  <h1>${name?'Привет, '+esc(name)+'!':'Привет, студент!'}</h1>
  <p>${!group?'Выберите группу для расписания':list.length?'Сегодня <b>'+count(list.length)+'</b> · Начало в <b>'+list[0][0].split('-')[0]+'</b>':'На сегодня занятий в расписании нет'}</p>
@@ -167,13 +167,8 @@ function back(){
  render();window.scrollTo(0,originScroll)
 }
 function render(){
- const previous=$('.hero')
- const keep=previous&&page==='home'&&previous.dataset.day===today()&&previous.dataset.group===group&&previous.dataset.name===(user?.first_name||'')
- if(!keep){stop?.();stop=null}
  top()
  main.innerHTML=(page==='home'?hero():'')+`<div class="grid">${['home','schedule'].includes(page)?schedule():'<section class="panel">'+panel()+'</section>'}${quick()}</div>`
- const h=$('.hero')
- if(keep)h.replaceWith(previous);else if(h&&!matchMedia('(prefers-reduced-motion: reduce)').matches) import('./snow.js').then(({snow})=>{if(h.isConnected)stop=snow(h)}).catch(()=>{})
  if($('[type=date]'))$('[type=date]').onchange=e=>{if(e.target.value){selected=e.target.value;render()}}
  if($('[type=search]'))$('[type=search]').oninput=e=>{query=e.target.value;$('#results').innerHTML=results()}
  if($('#homework'))$('#homework').onsubmit=e=>{
@@ -233,3 +228,8 @@ if(tg())connect();else $('script[async]').addEventListener('load',connect)
 loadTasks()
 try{data=await (await fetch('./data.json?v=3')).json();render()}catch(err){console.error(err);main.textContent='Не удалось загрузить расписание. Обновите страницу.'}
 setInterval(()=>{if(page==='home'&&$('.hero')?.dataset.day!==today()){selected=today();render()}},60000)
+
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ const fallback=()=>document.body.classList.add('soft-snow')
+ import('./snow.js?v=4').then(({snow})=>{if(!snow($('#snow')))fallback()}).catch(fallback)
+}
