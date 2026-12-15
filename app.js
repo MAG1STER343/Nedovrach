@@ -8,6 +8,7 @@ let user,storeKey,tasks=[],group,data,page='home',subject='',query=''
 function read(k){try{return localStorage.getItem(k)}catch{return null}}
 function save(k,v){try{localStorage.setItem(k,v)}catch{alert('Хранилище недоступно. Изменения сохранятся только до закрытия приложения.')}}
 const roleNames={student:'Студент',assistant:'П. старосты',headman:'Староста',admin:'Администратор'}
+let greetingName=''
 const botName='OCELLLLLLLLLLBot'
 let section='',originPage='',originScroll=0,keyboard=false,role='',ownGroup='',telegram=false
 const canEdit=()=>['admin','headman','assistant'].includes(role)
@@ -72,6 +73,7 @@ function profile(){
  <dl>${user?.id?'<dt>Telegram ID</dt><dd>'+esc(user.id)+'</dd>':''}
  <dt>Университет</dt><dd>СГМУ</dd><dt>Специальность</dt><dd>Лечебное дело</dd>
  <dt>Курс и поток</dt><dd>1 курс · 4 поток</dd><dt>Расписание</dt><dd>${groupName()}</dd></dl>
+ <button class="row action" data-help="faq">FAQ · Вопросы и ответы ${icon('ChevronRight')}</button>
  ${telegram?action('profile','Профиль в боте')+action('app','Обновить роль через бота'):''}
  ${['admin','headman'].includes(role)?action('headman','Панель старосты'):''}
  ${role==='admin'?action('admin','Админ-панель'):''}
@@ -85,12 +87,12 @@ function top(){
  $('select').onchange=e=>{group=e.target.value;save(storeKey+'.group',group);render()}
 }
 function hero(){
- const now=today(),list=items(now),name=user?.first_name
+ const now=today(),list=items(now),name=user?.first_name||greetingName
  return `<section class="hero" data-day="${now}"><div>
  <small>${icon('Snowflake')}<span>${fmt(now,{weekday:'long'})}, ${label(now)}</span></small>
  <h1>${name?'Привет, '+esc(name)+'!':'Привет, студент!'}</h1>
  <p>${!group?'Выберите группу для расписания':list.length?'Сегодня <b>'+count(list.length)+'</b> · Начало в <b>'+list[0][0].split('-')[0]+'</b>':'На сегодня занятий в расписании нет'}</p>
- <button class="primary" data-page="schedule">${group?'Моё расписание':'Выбрать группу'} ${icon('ArrowRight')}</button></div></section>`
+ <button class="primary" data-help="ask">Задать вопрос ${icon('MessageCircle')}</button></div></section>`
 }
 function schedule(){
  if(!group)return `<section class="panel timetable"><h2>Расписание</h2><p>Выберите учебную группу</p>
@@ -158,7 +160,72 @@ function panel(){
  return `${homework()}<h2 class="personal">Личные задачи</h2><p>На этом устройстве</p><form id="personal"><input required maxlength="240" aria-label="Новая задача" placeholder="Добавить задачу"><button class="primary" aria-label="Добавить">${icon('Plus')}</button></form>
  ${tasks.map((t,i)=>`<div class="row"><button class="task" data-toggle="${i}" aria-pressed="${t.done}"><i>${t.done?icon('Check'):''}</i>${esc(t.name)}</button><button data-delete="${i}" aria-label="Удалить">${icon('Trash2')}</button></div>`).join('')}`
 }
+const help=document.createElement('dialog')
+help.className='help'
+help.setAttribute('aria-labelledby','help-title')
+document.body.append(help)
+const answers=[
+ ['Как посмотреть расписание?', 'Откройте главное меню для расписания на сегодня или выберите «Расписание» в профиле бота. В приложении нажмите на пару, чтобы открыть материалы.'],
+ ['Где найти домашнее задание?', 'В боте откройте «Профиль» → «ДЗ» → «Загруженные ДЗ».'],
+ ['Как добавить дисциплину в профиль?', 'В боте откройте «Дисциплины», затем каталог материалов. Выберите предмет и нажмите «Добавить дисциплину».'],
+ ['Почему нет расписания на нужную дату?', 'В боте доступны только опубликованные и загруженные месяцы.'],
+ ['Откуда берутся учебные материалы?', 'Каталог собран с официального образовательного портала el.sgmu.ru и включает материалы по дисциплинам первого курса лечебного факультета. Бот хранит файлы в исходном виде.'],
+ ['Это бесплатно?', 'Да, доступ к каталогу бесплатный.'],
+ ['Не вижу свою группу', 'Напишите разработчику @OCELLLLLLLLLLLLLLL, чтобы запросить добавление группы.'],
+ ['Что делать, если бот не работает?', 'Возможно, идут технические работы. Попробуйте открыть бота позже. Если проблема остаётся, напишите в поддержку.']
+]
+let helpPath=[],draft=''
+function closeHelp(){
+ help.close()
+ helpPath=[]
+ if(page==='home'&&tg()?.isVersionAtLeast('6.1'))tg().BackButton.hide()
+}
+function backHelp(){
+ helpPath.pop()
+ if(!helpPath.length){closeHelp();return}
+ drawHelp()
+}
+help.oncancel=e=>{e.preventDefault();backHelp()}
+function drawHelp(){
+ const step=helpPath.at(-1)
+ const title={ask:'Вопрос связан с ботом?',faq:'Частые вопросы',write:'Вопрос администратору'}[step]
+ const backButton='<button type="button" class="secondary" data-return>Назад</button>'
+ let body
+ if(step==='ask')body=`<div class="choices"><button class="primary" data-help="faq">Да</button>
+  <button class="secondary" data-help="write">Нет</button></div>`
+ if(step==='faq')body=`<div class="faq-list">${answers.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}
+ <p class="privacy">Бот учитывает посещения разделов и основные действия для общей статистики. Тексты сообщений в неё не включаются.</p>
+ <div class="choices"><button class="primary" data-help="write">Техпомощь</button>${backButton}</div></div>`
+ if(step==='write')body=`<form id="question">
+  <textarea aria-label="Текст вопроса" placeholder="Напишите свой вопрос…" maxlength="${keyboard?950:850}" required minlength="5">${esc(draft)}</textarea>
+  <p>${keyboard?'Вопрос поступит администратору через поддержку бота.':'Подтвердите отправку в чате Telegram. Бот передаст вопрос администратору.'}</p>
+  <div class="choices"><button class="primary" type="submit">Отправить</button>${backButton}</div></form>`
+ help.innerHTML=`<button class="close-help" aria-label="Закрыть" data-close>×</button>
+  <div class="help-content"><div class="invitation"><i class="c0">${icon(step==='faq'?'CircleHelp':'MessageCircle')}</i>
+  <h2 id="help-title" tabindex="-1">${title}</h2></div>${body}</div>`
+ if(!help.open)help.showModal()
+ help.scrollTop=0
+ $('#help-title').focus({preventScroll:true})
+ if(tg()?.isVersionAtLeast('6.1'))tg().BackButton.show()
+ if(step!=='write')return
+ const field=$('#question textarea')
+ field.oninput=()=>{draft=field.value;field.setCustomValidity('')}
+ $('#question').onsubmit=e=>{
+   e.preventDefault()
+   const text=field.value.trim().replace(/\s+/g,' ')
+   if(text.length<5){
+     field.setCustomValidity('Напишите хотя бы 5 символов.')
+     field.reportValidity()
+     return
+   }
+   if(keyboard){send('support',{text});return}
+   const url='https://t.me/'+botName+'?text='+encodeURIComponent('/support '+text)
+   if(telegram){tg().openTelegramLink(url);tg().close()}
+   else window.open(url,'_blank','noopener,noreferrer')
+ }
+}
 function back(){
+ if(help.open){backHelp();return}
  if(page!=='books'||!subject){go('home');return}
  query=''
  if(section){section='';render();window.scrollTo(0,0);return}
@@ -185,6 +252,9 @@ function go(key){page=key;query=subject=section=originPage='';if(page==='home'||
 document.onclick=e=>{
  const b=e.target.closest('button');if(!b||!data)return
  const d=b.dataset
+ if(d.help){helpPath.push(d.help);return drawHelp()}
+ if(d.return!==undefined)return backHelp()
+ if(d.close!==undefined)return closeHelp()
  if(d.action)return send(d.action)
  if(d.back!==undefined)return back()
  if(d.page)return go(d.page)
@@ -202,58 +272,98 @@ document.onclick=e=>{
  else return
  render()
 }
-function showLogin(){
+function showLogin(changed=false){
  document.body.classList.add('first-login')
  main.innerHTML=`<section class="welcome" aria-labelledby="login-title">
   <img src="logo.svg" width="72" height="90" alt="">
   <div class="invitation">
    <h1 id="login-title">Вход в Недоврач</h1>
-   <p>Нажмите кнопку ниже, подтвердите вход в боте и откройте приложение ещё раз.</p>
+   <p>${changed?'Имя пользователя или группа изменились. Подтвердите вход в боте ещё раз.':'Нажмите кнопку ниже, подтвердите вход в боте и откройте приложение ещё раз.'}</p>
   </div>
   <button class="primary" id="enter">Войти через Telegram ${icon('ArrowRight')}</button>
  </section>`
  $('#enter').onclick=()=>send(location.hostname==='nedovrach.devs.surf'?'login_surf':'login')
 }
-function connect(){
+function decodeEntry(value){
+ try{
+   const entry=JSON.parse(value)
+   if(entry&&Object.hasOwn(roleNames,entry.role)&&['','29','30'].includes(entry.ownGroup))return entry
+ }catch{}
+ return null
+}
+function readCloud(cloud){
+ if(!cloud)return null
+ return new Promise(resolve=>{
+   const timeout=setTimeout(()=>resolve(null),1500)
+   try{
+     cloud.getItem('nedovrach_entry_v2',(err,value)=>{
+       clearTimeout(timeout)
+       resolve(err?null:decodeEntry(value))
+     })
+   }catch{clearTimeout(timeout);resolve(null)}
+ })
+}
+function rememberEntry(key,entry,cloud){
+ const encoded=JSON.stringify({...entry,saved:Date.now()})
+ try{localStorage.setItem(key,encoded)}catch{}
+ if(cloud){try{cloud.setItem('nedovrach_entry_v2',encoded)}catch{}}
+}
+async function connect(){
  const app=tg();if(!app)return false
  app.expand()
  if(app.isVersionAtLeast('6.1'))app.BackButton.onClick(back)
  user=app.initDataUnsafe?.user
  keyboard=params.get('mode')==='keyboard'&&!!app.platform&&app.platform!=='unknown'&&!user
  telegram=!!(user?.id&&app.initData)||keyboard
- if(telegram){
-   // Only a display hint. The bot checks registration and permissions on each action.
-   const key='nedovrach.entry.'+user?.id
-   const hint=params.get('role')
-   if((keyboard||params.get('mode')==='inline')&&Object.hasOwn(roleNames,hint)){
-     role=hint
-     ownGroup=['29','30'].includes(params.get('group'))?params.get('group'):''
-     if(!keyboard){
-       try{localStorage.setItem(key,JSON.stringify({role,ownGroup}))}catch{}
-     }
-   }else{
-     let cached
-     try{cached=JSON.parse(read(key))}catch{}
-     if(!cached||!Object.hasOwn(roleNames,cached.role)){
-       showLogin()
-       app.ready()
-       return true
-     }
-     role=cached.role
-     ownGroup=['29','30'].includes(cached.ownGroup)?cached.ownGroup:''
-   }
+ if(!telegram){app.ready();return false}
+ // Account-scoped display preferences only. Privileged actions are checked by the bot.
+ const cloud=app.isVersionAtLeast('6.9')?app.CloudStorage:null
+ const remote=await readCloud(cloud)
+ const hint=params.get('role')
+ const fromBot=(keyboard||params.get('mode')==='inline')&&Object.hasOwn(roleNames,hint)
+ const nextGroup=['29','30'].includes(params.get('group'))?params.get('group'):''
+ if(keyboard){
+   role=fromBot?hint:''
+   ownGroup=nextGroup
+   greetingName=remote?.name||''
+   app.ready()
+   return false
  }
+ const id=String(user.id), key='nedovrach.entry.'+id
+ const local=decodeEntry(read(key))
+ const cached=[local,remote].filter(c=>c&&(!c.id||c.id===id)).sort((a,b)=>(b.rev||0)-(a.rev||0)||(b.saved||0)-(a.saved||0))[0]
+ const rev=Number(params.get('rev'))||0
+ const username=user.username||''
+ const older=!!cached&&rev<(cached.rev||0)
+ const fresh=fromBot&&!older
+ const confirmed=fresh&&params.get('confirmed')==='1'&&(!cached||rev>(cached.rev||0))
+ const changed=cached?.pending||(!older&&params.get('changed')==='1')||
+   (cached&&((cached.username!==undefined&&cached.username!==username)||
+   (fresh&&cached.ownGroup!==nextGroup)))
+ if((!cached&&!fresh)||(changed&&!confirmed)){
+   if(cached&&changed&&!cached.pending){
+     rememberEntry(key,{...cached,id,pending:true},cloud)
+   }
+   showLogin(!!changed)
+   app.ready()
+   return true
+ }
+ role=fresh?hint:cached.role
+ ownGroup=fresh?nextGroup:cached.ownGroup
+ const entry={id,username,role,ownGroup,name:user.first_name||'',rev:fresh?rev:cached.rev||0}
+ const same=remote&&!remote.pending&&Object.keys(entry).every(k=>entry[k]===remote[k])
+ rememberEntry(key,entry,same?null:cloud)
  app.ready()
  return false
 }
 function loadTasks(){
  storeKey='nedovrach.tasks.'+(user?.id||'local')
- group=telegram&&params.get('mode')!=='login'&&params.has('group')?ownGroup:(read(storeKey+'.group')??ownGroup)
+ group=telegram?ownGroup:read(storeKey+'.group')
  if(!['29','30'].includes(group))group=''
  try{tasks=JSON.parse(read(storeKey)||'[]')}catch{tasks=[]}
 }
 // Telegram supplies the current user's display data on launch. Never send it to Pages.
-if(!connect()){
+if(!await connect()){
  loadTasks()
  try{data=await (await fetch('./data.json?v=3')).json();render()}catch(err){console.error(err);main.textContent='Не удалось загрузить расписание. Обновите страницу.'}
  setInterval(()=>{if(page==='home'&&$('.hero')?.dataset.day!==today()){selected=today();render()}},60000)

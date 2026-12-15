@@ -224,3 +224,34 @@ textarea::placeholder,input::placeholder{color:#bac7da}
  @keyframes reveal{from{opacity:0;filter:blur(14px);transform:translateY(12px);visibility:hidden}to{opacity:1;filter:blur(0);transform:translateY(0);visibility:visible}}
 }
 @media(max-width:355px){.welcome .primary{font-size:14px;padding-inline:15px;gap:9px}}
+
+/* Вопросы и поддержка */
+body:has(.help[open]){overflow:hidden}
+.help{color:inherit;width:min(440px,calc(100% - 30px));max-height:85vh;max-height:85dvh;border:1px solid #d6eaff48;border-radius:30px;padding:0;box-shadow:var(--rim),0 30px 80px #020b20aa;background:linear-gradient(145deg,#284361ed,#101e36f7 58%,#292439fa);overscroll-behavior:contain}
+.help::backdrop{background:#041124a8;backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px)}
+.help-content{padding:36px 26px 28px}
+.help .invitation{text-align:center}
+.help i{margin:0 auto 18px;border-radius:19px;width:56px;height:56px;background:linear-gradient(145deg,#fb5c70,#b80b2a);color:white;box-shadow:var(--shine),0 5px 30px #ff304943}
+.help i svg{width:28px;height:28px}
+.help h2{font-size:clamp(22px,5.8vw,27px);line-height:1.25;text-wrap:balance;outline:none}
+.close-help{position:absolute;top:13px;right:14px;color:#dfe8fb;border-radius:50%;background:#ffffff12;justify-content:center;width:36px;height:36px;font:24px Arial;z-index:1}
+.choices{display:flex;gap:12px;margin-top:27px}
+.choices button{justify-content:center;border-radius:40px;min-height:47px;flex:1;padding:12px 14px;font-size:15px}
+.secondary{background:#e4efff13;box-shadow:var(--shine);border:1px solid #ffffff24}
+.faq-list,#question{display:block;margin:22px 0 0}
+.faq-list details{border-bottom:1px solid #cadfff24}
+.faq-list summary{text-align:left;color:#f4f8ff;line-height:1.5}
+.faq-list summary::marker{color:var(--accent)}
+.faq-list p,#question p{font-size:14px;color:#ccdaef;margin:0 0 16px}
+.faq-list .privacy{font-size:12px;color:var(--dim);margin:15px 0}
+#question textarea{resize:vertical;min-height:124px;background:#0311236b}
+#question p{margin-top:9px;font-size:13px}
+@media(max-width:370px){.help-content{padding:34px 17px 21px}.choices button{font-size:14px;padding-inline:10px}}
+@media(prefers-reduced-motion:no-preference){
+ .help[open]{animation:glass-in .55s ease-out both}
+ .help[open]::backdrop{animation:glass-in .45s ease-out both}
+ .help .invitation{animation-duration:1.15s}
+ .help .choices,.help .faq-list,#question{animation:reveal .9s .55s ease-out both}
+ .faq-list .choices,#question .choices{animation-delay:.35s}
+ @keyframes glass-in{from{opacity:0}to{opacity:1}}
+}
