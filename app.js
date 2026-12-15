@@ -22,11 +22,38 @@ function course(raw){
 }
 const items=d=>(data[group][d]||[]).filter(([time])=>/\d+:\d+/.test(time))
 const count=n=>n+' '+(n===1?'пара':n>1&&n<5?'пары':'пар')
+function avatar(){
+ const initials=[user?.first_name,user?.last_name].filter(Boolean)
+   .map(part=>Array.from(part)[0]).join('').toUpperCase()
+ let photo=''
+ if(user?.photo_url){
+   try{
+     const url=new URL(user.photo_url)
+     if(url.protocol==='https:'&&/(^|\.)(t\.me|telegram\.org|telesco\.pe)$/.test(url.hostname)){
+       photo='<img alt="" referrerpolicy="no-referrer" src="'+esc(url.href)+'">'
+     }
+   }catch{}
+ }
+ return '<span class="portrait">'+(initials?esc(initials):icon('UserRound'))+photo+'</span>'
+}
+document.addEventListener('error',event=>{
+ if(event.target.matches?.('.portrait img'))event.target.remove()
+},true)
+function profile(){
+ const name=[user?.first_name,user?.last_name].filter(Boolean).join(' ')
+ return `<div class="identity">${avatar()}<div><h2>${esc(name||'Профиль')}</h2>
+ ${user?.username?'<p>@'+esc(user.username)+'</p>':''}</div></div>
+ ${!user?'<p>Откройте приложение через /app в Telegram, чтобы увидеть свой профиль.</p>':''}
+ <dl>${user?.id?'<dt>Telegram ID</dt><dd>'+esc(user.id)+'</dd>':''}
+ <dt>Университет</dt><dd>СГМУ</dd><dt>Специальность</dt><dd>Лечебное дело</dd>
+ <dt>Курс и поток</dt><dd>1 курс · 4 поток</dd><dt>Расписание</dt><dd>${group} группа</dd></dl>
+ <footer>Выбор группы здесь меняет только расписание. Для изменения группы в боте откройте /profile.</footer>`
+}
 function top(){
- $('header').innerHTML=`<div class="wrap"><button class="brand" data-page="home"><i>${icon('HeartPulse')}</i>Недоврач</button>
+ $('header').innerHTML=`<div class="wrap"><button class="brand" data-page="home"><img src="logo.svg" alt="">Недоврач</button>
  <nav>${Object.entries(tabs).map(([key,[pic,name]])=>`<button class="${page===key?'active':''} ${key}" data-page="${key}">${icon(pic)}${name}</button>`).join('')}</nav>
  <label class="group">${group} группа ${icon('ChevronDown')}<select aria-label="Группа">${['29','30'].map(n=>`<option ${group===n?'selected':''} value="${n}">${n} группа</option>`).join('')}</select></label>
- <button class="avatar" aria-label="Профиль" data-page="profile">${user?.first_name?esc(user.first_name[0]):icon('UserRound')}</button></div>`
+ <button class="avatar" aria-label="Профиль" data-page="profile">${avatar()}</button></div>`
  $('select').onchange=e=>{group=e.target.value;save('group',group);render()}
 }
 function hero(){
@@ -69,7 +96,7 @@ function results(){
 }
 function panel(){
  if(page==='books')return `${subject?'<button class="back" data-page="books">← Все дисциплины</button>':''}<h2>${esc(subject||'Учебные материалы')}</h2><input type="search" value="${esc(query)}" placeholder="Поиск по предметам и файлам" aria-label="Поиск"><div id="results">${results()}</div>`
- if(page==='profile')return `<h2>${esc(user?.first_name||'Профиль')}</h2><p>СГМУ · Лечебное дело</p><p>1 курс · 4 поток · <b>${group} группа</b></p><footer>Выбор группы вверху меняет расписание только в приложении. Для редактирования профиля в боте отправьте /profile.</footer>`
+ if(page==='profile')return profile()
  const bot=params.get('bot')
  return `<h2>Мои задания</h2><p>Личный список на этом устройстве</p><form><input required maxlength="240" aria-label="Новое задание" placeholder="Добавить задание"><button class="primary" aria-label="Добавить">${icon('Plus')}</button></form>
  ${tasks.map((t,i)=>`<div class="row"><button class="task" data-toggle="${i}" aria-pressed="${t.done}"><i>${t.done?icon('Check'):''}</i>${esc(t.name)}</button><button data-delete="${i}" aria-label="Удалить">${icon('Trash2')}</button></div>`).join('')}
@@ -114,6 +141,7 @@ function loadTasks(){
  storeKey='nedovrach.tasks.'+(user?.id||'local')
  try{tasks=JSON.parse(read(storeKey)||'[]')}catch{tasks=[]}
 }
+// Telegram supplies the current user's display data on launch. Never send it to Pages.
 if(tg())connect();else $('script[async]').addEventListener('load',connect)
 group=[params.get('group'),read('group')].find(n=>['29','30'].includes(n))||'30'
 loadTasks()
