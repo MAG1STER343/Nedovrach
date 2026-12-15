@@ -63,21 +63,21 @@ function avatar(){
 document.addEventListener('error',event=>{
  if(event.target.matches?.('.portrait img'))event.target.remove()
 },true)
-let cardData,cardPending=false,cardFailed=false,cardEnvelope=''
+let cardData,cardPending=false,cardFailed=false
 function cardDetails(){
  const registered=cardData?.registered
  const dateValue=registered?new Date(registered.replace(' ','T')+'Z'):null
  const registration=dateValue&&Number.isFinite(+dateValue)
    ?dateValue.toLocaleDateString('ru-RU',{timeZone:'Europe/Saratov'}):'—'
- const hint=cardPending?'Загрузка…':cardFailed?'Повторите позже':!telegram?'Только в Telegram':
-   !cardEnvelope?'Откройте /app в боте':'Укажите в /profile'
+ const hint=cardPending?'Загрузка…':cardFailed?'Повторите позже':keyboard?'Откройте NVR':
+   !telegram?'Только в Telegram':cardData?'Не указано':'Нет данных'
  const item=(label,value,wide='')=>`<span class="${wide}"><small>${label}</small><strong>${esc(value)}</strong></span>`
  return item('ФИО',cardData?.name||hint,'full')+
    item('Группа',ownGroup||(!telegram&&group)||'—')+item('Курс','1')+item('Поток','4')+
    item('Вуз','СГМУ')+item('Дата регистрации',cardData?registration:hint,'double')
 }
 async function readCard(){
- if(!cardEnvelope||!telegram||keyboard||cardData||cardPending)return
+ if(!telegram||keyboard||cardData||cardPending)return
  cardPending=true
  const controller=new AbortController()
  const timer=setTimeout(()=>controller.abort(),9000)
@@ -85,10 +85,13 @@ async function readCard(){
    const response=await fetch('https://nedovrach.devs.surf/api/card',{
      method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',
      referrerPolicy:'no-referrer',redirect:'error',signal:controller.signal,
-     body:JSON.stringify({initData:tg().initData,card:cardEnvelope})
+     body:JSON.stringify({initData:tg().initData})
    })
    if(!response.ok)throw Error()
-   cardData=await response.json()
+   const profile=await response.json()
+   if(typeof profile.name!=='string'||typeof profile.registered!=='string')throw Error()
+   cardData=profile
+   cardFailed=false
  }catch{cardFailed=true}
  finally{
    clearTimeout(timer)
@@ -451,10 +454,11 @@ async function connect(){
  if(!telegram){app.ready();return false}
  // Account-scoped display preferences only. Privileged actions are checked by the bot.
  const cloud=app.isVersionAtLeast('6.9')?app.CloudStorage:null
+ const loadingCard=readCard()
  const remote=await readCloud(cloud)
- const hint=params.get('role')
- const fromBot=(keyboard||params.get('mode')==='inline')&&Object.hasOwn(roleNames,hint)
- const nextGroup=['29','30'].includes(params.get('group'))?params.get('group'):''
+ let hint=params.get('role')
+ let fromBot=(keyboard||params.get('mode')==='inline')&&Object.hasOwn(roleNames,hint)
+ let nextGroup=['29','30'].includes(params.get('group'))?params.get('group'):''
  if(keyboard){
    role=fromBot?hint:''
    ownGroup=nextGroup
@@ -464,7 +468,7 @@ async function connect(){
  }
  const id=String(user.id), key='nedovrach.entry.'+id
  const local=decodeEntry(read(key))
- const generation=Number(params.get('gen'))||0
+ let generation=Number(params.get('gen'))||0
  const explicitReset=params.get('reset')==='1'
  function clearPrivateData(){
    try{
@@ -474,6 +478,18 @@ async function connect(){
  }
  let cached=[local,remote].filter(c=>c&&(!c.id||c.id===id))
    .sort((a,b)=>(b.gen||0)-(a.gen||0)||(b.rev||0)-(a.rev||0)||(b.saved||0)-(a.saved||0))[0]
+ let rev=Number(params.get('rev'))||0
+ // With no saved entry or personal launch link, restore the verified menu first.
+ if(!cached&&!fromBot&&!explicitReset&&!params.has('mode')){
+   await loadingCard
+   if(cardData&&Object.hasOwn(roleNames,cardData.role)){
+     hint=cardData.role
+     nextGroup=['29','30'].includes(cardData.group)?cardData.group:''
+     generation=cardData.gen||0
+     rev=cardData.rev||0
+     fromBot=true
+   }
+ }
  const previousGen=cached?.gen||0
  if((explicitReset&&generation>=previousGen)||(cached?.reset&&(!fromBot||generation<=previousGen))){
    clearPrivateData()
@@ -488,7 +504,6 @@ async function connect(){
  }else if(local&&(local.gen||0)<previousGen){
    clearPrivateData()
  }
- const rev=Number(params.get('rev'))||0
  const username=user.username||''
  const older=!!cached&&(generation<previousGen||rev<(cached.rev||0))
  const fresh=fromBot&&!older
@@ -506,8 +521,7 @@ async function connect(){
  }
  role=fresh?hint:cached.role
  ownGroup=fresh?nextGroup:cached.ownGroup
- cardEnvelope=(fresh&&params.get('card'))||cached?.card||''
- const entry={id,username,role,ownGroup,card:cardEnvelope,gen:fresh?generation:previousGen,name:user.first_name||'',rev:fresh?rev:cached.rev||0}
+ const entry={id,username,role,ownGroup,gen:fresh?generation:previousGen,name:user.first_name||'',rev:fresh?rev:cached.rev||0}
  const same=remote&&!remote.pending&&Object.keys(entry).every(k=>entry[k]===remote[k])
  rememberEntry(key,entry,same?null:cloud)
  app.ready()
