@@ -175,6 +175,61 @@ const answers=[
  ['Что делать, если бот не работает?', 'Возможно, идут технические работы. Попробуйте открыть бота позже. Если проблема остаётся, напишите в поддержку.']
 ]
 let helpPath=[],draft=''
+function draftKey(){
+ return user?.id?'nedovrach.support.'+user.id:null
+}
+function rememberQuestion(text){
+ draft=text
+ const key=draftKey()
+ if(!key)return
+ try{
+   if(text)localStorage.setItem(key,JSON.stringify({text,until:Date.now()+86400000}))
+   else localStorage.removeItem(key)
+ }catch{}
+}
+function restoreQuestion(){
+ if(draft||!draftKey())return
+ try{
+   const saved=JSON.parse(read(draftKey()))
+   if(saved?.until>Date.now()&&typeof saved.text==='string')draft=saved.text
+   else localStorage.removeItem(draftKey())
+ }catch{}
+}
+function showManualCopy(command){
+ const box=$('#support-copy')
+ box.hidden=false
+ box.value=command
+ box.focus()
+ box.select()
+ box.setSelectionRange(0,command.length)
+ $('#support-status').textContent='Скопируйте выделенный текст целиком и отправьте его в чат с @'+botName+'.'
+}
+async function openSupportChat(text){
+ const command='/support '+text
+ const status=$('#support-status')
+ const button=$('#question [type=submit]')
+ button.disabled=true
+ try{
+   // A link can lose its draft on mobile. Always leave a pasteable copy first.
+   await navigator.clipboard.writeText(command)
+ }catch{
+   button.disabled=false
+   showManualCopy(command)
+   return
+ }
+ button.disabled=false
+ if(!help.open||!status.isConnected)return
+ status.textContent='Команда скопирована. Вставьте её в чат, если поле пустое, и нажмите «Отправить». Дождитесь номера обращения.'
+ const chat='https://t.me/'+botName
+ const url=chat+'?text='+encodeURIComponent(command)
+ const target=url.length<1900?url:chat
+ try{
+   if(telegram)tg().openTelegramLink(target)
+   else window.open(target,'_blank','noopener,noreferrer')
+ }catch{
+   status.textContent='Команда скопирована. Откройте чат с ботом по ссылке ниже и отправьте её.'
+ }
+}
 function closeHelp(){
  help.close()
  helpPath=[]
@@ -196,10 +251,14 @@ function drawHelp(){
  if(step==='faq')body=`<div class="faq-list">${answers.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}
  <p class="privacy">Бот учитывает посещения разделов и основные действия для общей статистики. Тексты сообщений в неё не включаются.</p>
  <div class="choices"><button class="primary" data-help="write">Техпомощь</button>${backButton}</div></div>`
+ if(step==='write')restoreQuestion()
  if(step==='write')body=`<form id="question">
   <textarea aria-label="Текст вопроса" placeholder="Напишите свой вопрос…" maxlength="${keyboard?950:850}" required minlength="5">${esc(draft)}</textarea>
-  <p>${keyboard?'Вопрос поступит администратору через поддержку бота.':'Подтвердите отправку в чате Telegram. Бот передаст вопрос администратору.'}</p>
-  <div class="choices"><button class="primary" type="submit">Отправить</button>${backButton}</div></form>`
+  <p id="support-status" role="status">${keyboard?'После отправки бот пришлёт номер обращения в чат.':'Скопируем вопрос с командой /support и откроем чат. Если поле пустое, вставьте команду. Нажмите «Отправить» в Telegram и дождитесь номера обращения.'}</p>
+  <textarea hidden id="support-copy" aria-label="Команда для копирования" readonly></textarea>
+  <div class="choices"><button class="primary" type="submit">${keyboard?'Отправить':'Скопировать и в чат'}</button>${backButton}</div>
+  <div class="support-tools"><a href="https://t.me/${botName}" target="_blank" rel="noopener noreferrer">Чат с ботом</a>
+  <button type="button" id="clear-question">Очистить</button></div></form>`
  help.innerHTML=`<button class="close-help" aria-label="Закрыть" data-close>×</button>
   <div class="help-content"><div class="invitation"><i class="c0">${icon(step==='faq'?'CircleHelp':'MessageCircle')}</i>
   <h2 id="help-title" tabindex="-1">${title}</h2></div>${body}</div>`
@@ -209,7 +268,14 @@ function drawHelp(){
  if(tg()?.isVersionAtLeast('6.1'))tg().BackButton.show()
  if(step!=='write')return
  const field=$('#question textarea')
- field.oninput=()=>{draft=field.value;field.setCustomValidity('')}
+ const status=$('#support-status'),hint=status.textContent
+ field.oninput=()=>{
+   rememberQuestion(field.value)
+   field.setCustomValidity('')
+   $('#support-copy').hidden=true
+   status.textContent=hint
+ }
+ $('#clear-question').onclick=()=>{field.value='';field.oninput();field.focus()}
  $('#question').onsubmit=e=>{
    e.preventDefault()
    const text=field.value.trim().replace(/\s+/g,' ')
@@ -218,10 +284,12 @@ function drawHelp(){
      field.reportValidity()
      return
    }
-   if(keyboard){send('support',{text});return}
-   const url='https://t.me/'+botName+'?text='+encodeURIComponent('/support '+text)
-   if(telegram){tg().openTelegramLink(url);tg().close()}
-   else window.open(url,'_blank','noopener,noreferrer')
+   rememberQuestion(field.value)
+   if(!keyboard){openSupportChat(text);return}
+   try{
+     status.textContent='Дождитесь номера обращения в чате с ботом.'
+     send('support',{text})
+   }catch{showManualCopy('/support '+text)}
  }
 }
 function back(){
@@ -287,6 +355,7 @@ function showLogin(changed=false){
 function decodeEntry(value){
  try{
    const entry=JSON.parse(value)
+   if(entry?.reset&&entry.id&&Number.isSafeInteger(entry.gen))return entry
    if(entry&&Object.hasOwn(roleNames,entry.role)&&['','29','30'].includes(entry.ownGroup))return entry
  }catch{}
  return null
@@ -331,10 +400,33 @@ async function connect(){
  }
  const id=String(user.id), key='nedovrach.entry.'+id
  const local=decodeEntry(read(key))
- const cached=[local,remote].filter(c=>c&&(!c.id||c.id===id)).sort((a,b)=>(b.rev||0)-(a.rev||0)||(b.saved||0)-(a.saved||0))[0]
+ const generation=Number(params.get('gen'))||0
+ const explicitReset=params.get('reset')==='1'
+ function clearPrivateData(){
+   try{
+     for(const k of [key,'nedovrach.tasks.'+id,'nedovrach.tasks.'+id+'.group',draftKey()])localStorage.removeItem(k)
+   }catch{}
+   draft=''
+ }
+ let cached=[local,remote].filter(c=>c&&(!c.id||c.id===id))
+   .sort((a,b)=>(b.gen||0)-(a.gen||0)||(b.rev||0)-(a.rev||0)||(b.saved||0)-(a.saved||0))[0]
+ const previousGen=cached?.gen||0
+ if((explicitReset&&generation>=previousGen)||(cached?.reset&&(!fromBot||generation<=previousGen))){
+   clearPrivateData()
+   rememberEntry(key,{id,reset:true,gen:Math.max(generation,previousGen)},cloud)
+   showLogin()
+   app.ready()
+   return true
+ }
+ if(fromBot&&generation>previousGen){
+   clearPrivateData()
+   cached=null
+ }else if(local&&(local.gen||0)<previousGen){
+   clearPrivateData()
+ }
  const rev=Number(params.get('rev'))||0
  const username=user.username||''
- const older=!!cached&&rev<(cached.rev||0)
+ const older=!!cached&&(generation<previousGen||rev<(cached.rev||0))
  const fresh=fromBot&&!older
  const confirmed=fresh&&params.get('confirmed')==='1'&&(!cached||rev>(cached.rev||0))
  const changed=cached?.pending||(!older&&params.get('changed')==='1')||
@@ -350,7 +442,7 @@ async function connect(){
  }
  role=fresh?hint:cached.role
  ownGroup=fresh?nextGroup:cached.ownGroup
- const entry={id,username,role,ownGroup,name:user.first_name||'',rev:fresh?rev:cached.rev||0}
+ const entry={id,username,role,ownGroup,gen:fresh?generation:previousGen,name:user.first_name||'',rev:fresh?rev:cached.rev||0}
  const same=remote&&!remote.pending&&Object.keys(entry).every(k=>entry[k]===remote[k])
  rememberEntry(key,entry,same?null:cloud)
  app.ready()

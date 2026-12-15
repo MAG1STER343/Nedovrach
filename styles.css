@@ -259,3 +259,12 @@ body:has(.help[open]){overflow:hidden}
  .timetable .lesson{gap:6px;padding-inline:7px}
  .timetable .lesson b{letter-spacing:-.25px;hyphens:auto}
 }
+#question .choices{flex-wrap:wrap;margin-top:18px}
+#question .primary{flex:auto;min-width:fit-content}
+#question .secondary{flex:1 0 80px}
+#support-copy{min-height:72px;margin-top:8px;border-color:var(--accent);user-select:text;-webkit-user-select:text}
+.support-tools{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;font-size:14px;color:var(--dim)}
+.support-tools a,.support-tools button{min-height:40px}
+.support-tools a{color:var(--accent)}
+#question button:disabled{opacity:.6}
+@media(max-width:375px){#question .choices button{flex-basis:100%}}
