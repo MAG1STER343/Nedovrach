@@ -13,7 +13,7 @@
   </filter>
  </defs>
  <path fill="url(#weave)" d="M0 0H600V540H0z"/>
- <g transform="translate(300 212) scale(.89) rotate(-12)" fill="#b01c37" filter="url(#ink)">
+ <g transform="translate(300 219) scale(.78) rotate(-12)" fill="#b01c37" filter="url(#ink)">
   <g fill="none" stroke="#b01c37">
    <circle r="202" stroke-width="7"/><circle r="191" stroke-width="2"/>
    <circle r="142" stroke-width="4"/><circle r="133" stroke-dasharray="2 5" stroke-width="3"/>

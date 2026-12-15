@@ -100,7 +100,7 @@ async function readCard(){
 function studentCard(){
  return `<button type="button" class="student-card" data-flip aria-pressed="false" aria-label="Перевернуть карточку профиля">
    <span class="card-rotor">
-    <span class="card-front">${avatar()}<img class="seal" src="seal.svg" alt="Печать Недоврач · O𝓒𝓛я40k">
+    <span class="card-front">${avatar()}<img class="seal" src="seal.svg?v=2" alt="Печать Недоврач · O𝓒𝓛я40k">
      <span class="flip-mark">${icon('ArrowRight')}</span></span>
     <span class="card-back" aria-hidden="true"><span class="card-info" id="card-content" aria-live="polite">${cardDetails()}</span>
      <span class="flip-mark">${icon('ArrowRight')}</span></span>
