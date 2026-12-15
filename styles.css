@@ -210,3 +210,17 @@ textarea::placeholder,input::placeholder{color:#bac7da}
  background-size:170px 200px;animation:fall 6s linear infinite}
  @keyframes fall{0%{transform:translate(0,0)}50%{transform:translate(15px,100px)}100%{transform:translate(0,200px)}}
 }
+
+.first-login header{display:none}
+.first-login main{display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:calc(24px + env(safe-area-inset-top)) 0 calc(24px + env(safe-area-inset-bottom))}
+.welcome{position:relative;text-align:center;width:min(100%,460px);padding:clamp(30px,7vw,52px) clamp(18px,5vw,38px);border-radius:34px;background:linear-gradient(150deg,#d3f0ff24,#d4e6ff09 50%,#ffc9d316),#09162b70;box-shadow:var(--rim);border:1px solid #ffffff35;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.welcome img{filter:drop-shadow(0 5px 20px #ff30497a)}
+.welcome h1{font-size:clamp(25px,7vw,38px);margin:23px 0 12px}
+.welcome p{max-width:330px;margin:auto;text-wrap:balance;color:#d5e3f6;font-size:clamp(15px,3.7vw,17px)}
+.welcome .primary{margin:30px auto 0;justify-content:center;min-height:50px;padding:14px 24px;font-size:15px}
+@media(prefers-reduced-motion:no-preference){
+ .invitation{animation:reveal .95s cubic-bezier(.25,.7,.25,1) both}
+ .welcome .primary{animation:reveal .72s .62s cubic-bezier(.25,.7,.25,1) both}
+ @keyframes reveal{from{opacity:0;filter:blur(14px);transform:translateY(12px);visibility:hidden}to{opacity:1;filter:blur(0);transform:translateY(0);visibility:visible}}
+}
+@media(max-width:355px){.welcome .primary{font-size:14px;padding-inline:15px;gap:9px}}

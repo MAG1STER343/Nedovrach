@@ -202,32 +202,62 @@ document.onclick=e=>{
  else return
  render()
 }
+function showLogin(){
+ document.body.classList.add('first-login')
+ main.innerHTML=`<section class="welcome" aria-labelledby="login-title">
+  <img src="logo.svg" width="72" height="90" alt="">
+  <div class="invitation">
+   <h1 id="login-title">Вход в Недоврач</h1>
+   <p>Нажмите кнопку ниже, подтвердите вход в боте и откройте приложение ещё раз.</p>
+  </div>
+  <button class="primary" id="enter">Войти через Telegram ${icon('ArrowRight')}</button>
+ </section>`
+ $('#enter').onclick=()=>send(location.hostname==='nedovrach.devs.surf'?'login_surf':'login')
+}
 function connect(){
- const app=tg();if(!app)return
- app.ready();app.expand()
+ const app=tg();if(!app)return false
+ app.expand()
  if(app.isVersionAtLeast('6.1'))app.BackButton.onClick(back)
  user=app.initDataUnsafe?.user
  keyboard=params.get('mode')==='keyboard'&&!!app.platform&&app.platform!=='unknown'&&!user
  telegram=!!(user?.id&&app.initData)||keyboard
  if(telegram){
+   // Only a display hint. The bot checks registration and permissions on each action.
+   const key='nedovrach.entry.'+user?.id
    const hint=params.get('role')
-   role=Object.hasOwn(roleNames,hint)?hint:''
-   ownGroup=['29','30'].includes(params.get('group'))?params.get('group'):''
+   if((keyboard||params.get('mode')==='inline')&&Object.hasOwn(roleNames,hint)){
+     role=hint
+     ownGroup=['29','30'].includes(params.get('group'))?params.get('group'):''
+     if(!keyboard){
+       try{localStorage.setItem(key,JSON.stringify({role,ownGroup}))}catch{}
+     }
+   }else{
+     let cached
+     try{cached=JSON.parse(read(key))}catch{}
+     if(!cached||!Object.hasOwn(roleNames,cached.role)){
+       showLogin()
+       app.ready()
+       return true
+     }
+     role=cached.role
+     ownGroup=['29','30'].includes(cached.ownGroup)?cached.ownGroup:''
+   }
  }
- if(data){loadTasks();render()}
+ app.ready()
+ return false
 }
 function loadTasks(){
  storeKey='nedovrach.tasks.'+(user?.id||'local')
- group=telegram&&params.has('group')?ownGroup:read(storeKey+'.group')
+ group=telegram&&params.get('mode')!=='login'&&params.has('group')?ownGroup:(read(storeKey+'.group')??ownGroup)
  if(!['29','30'].includes(group))group=''
  try{tasks=JSON.parse(read(storeKey)||'[]')}catch{tasks=[]}
 }
 // Telegram supplies the current user's display data on launch. Never send it to Pages.
-if(tg())connect();else $('script[async]').addEventListener('load',connect)
-
-loadTasks()
-try{data=await (await fetch('./data.json?v=3')).json();render()}catch(err){console.error(err);main.textContent='Не удалось загрузить расписание. Обновите страницу.'}
-setInterval(()=>{if(page==='home'&&$('.hero')?.dataset.day!==today()){selected=today();render()}},60000)
+if(!connect()){
+ loadTasks()
+ try{data=await (await fetch('./data.json?v=3')).json();render()}catch(err){console.error(err);main.textContent='Не удалось загрузить расписание. Обновите страницу.'}
+ setInterval(()=>{if(page==='home'&&$('.hero')?.dataset.day!==today()){selected=today();render()}},60000)
+}
 
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
  const fallback=()=>document.body.classList.add('soft-snow')
