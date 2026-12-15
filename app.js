@@ -9,7 +9,7 @@ function read(k){try{return localStorage.getItem(k)}catch{return null}}
 function save(k,v){try{localStorage.setItem(k,v)}catch{alert('Хранилище недоступно. Изменения сохранятся только до закрытия приложения.')}}
 const roleNames={student:'Студент',assistant:'П. старосты',headman:'Староста',admin:'Администратор'}
 let greetingName=''
-const botName='OCELLLLLLLLLLBot'
+const botName='NEDOVRACHBOT'
 let section='',originPage='',originScroll=0,keyboard=false,role='',ownGroup='',telegram=false
 const canEdit=()=>['admin','headman','assistant'].includes(role)
 const groupName=()=>group?group+' группа':'Без группы'
