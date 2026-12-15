@@ -371,5 +371,5 @@ if(!await connect()){
 
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
  const fallback=()=>document.body.classList.add('soft-snow')
- import('./snow.js?v=4').then(({snow})=>{if(!snow($('#snow')))fallback()}).catch(fallback)
+ import('./snow.js?v=7').then(({snow})=>{if(!snow($('#snow')))fallback()}).catch(fallback)
 }
