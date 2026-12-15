@@ -63,9 +63,52 @@ function avatar(){
 document.addEventListener('error',event=>{
  if(event.target.matches?.('.portrait img'))event.target.remove()
 },true)
+let cardData,cardPending=false,cardFailed=false,cardEnvelope=''
+function cardDetails(){
+ const registered=cardData?.registered
+ const dateValue=registered?new Date(registered.replace(' ','T')+'Z'):null
+ const registration=dateValue&&Number.isFinite(+dateValue)
+   ?dateValue.toLocaleDateString('ru-RU',{timeZone:'Europe/Saratov'}):'—'
+ const hint=cardPending?'Загрузка…':cardFailed?'Повторите позже':!telegram?'Только в Telegram':
+   !cardEnvelope?'Откройте /app в боте':'Укажите в /profile'
+ const item=(label,value,wide='')=>`<span class="${wide}"><small>${label}</small><strong>${esc(value)}</strong></span>`
+ return item('ФИО',cardData?.name||hint,'full')+
+   item('Группа',ownGroup||(!telegram&&group)||'—')+item('Курс','1')+item('Поток','4')+
+   item('Вуз','СГМУ')+item('Дата регистрации',cardData?registration:hint,'double')
+}
+async function readCard(){
+ if(!cardEnvelope||!telegram||keyboard||cardData||cardPending)return
+ cardPending=true
+ const controller=new AbortController()
+ const timer=setTimeout(()=>controller.abort(),9000)
+ try{
+   const response=await fetch('https://nedovrach.devs.surf/api/card',{
+     method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',
+     referrerPolicy:'no-referrer',redirect:'error',signal:controller.signal,
+     body:JSON.stringify({initData:tg().initData,card:cardEnvelope})
+   })
+   if(!response.ok)throw Error()
+   cardData=await response.json()
+ }catch{cardFailed=true}
+ finally{
+   clearTimeout(timer)
+   cardPending=false
+   const target=$('.card-info')
+   if(target)target.innerHTML=cardDetails()
+ }
+}
+function studentCard(){
+ return `<button type="button" class="student-card" data-flip aria-pressed="false" aria-label="Перевернуть карточку профиля">
+   <span class="card-rotor">
+    <span class="card-front">${avatar()}<img class="seal" src="seal.svg" alt="Печать Недоврач · O𝓒𝓛я40k">
+     <span class="flip-mark">${icon('ArrowRight')}</span></span>
+    <span class="card-back" aria-hidden="true"><span class="card-info" id="card-content" aria-live="polite">${cardDetails()}</span>
+     <span class="flip-mark">${icon('ArrowRight')}</span></span>
+   </span></button>`
+}
 function profile(){
  const name=[user?.first_name,user?.last_name].filter(Boolean).join(' ')
- return `<div class="identity">${avatar()}<div><h2>${esc(name||'Профиль')}</h2>
+ return `${studentCard()}<div class="identity"><div><h2>${esc(name||'Профиль')}</h2>
  ${user?.username?'<p>@'+esc(user.username)+'</p>':''}</div></div>
  ${!telegram?'<p>Для входа откройте /app в Telegram.</p>':''}
  <dl><dt>Статус</dt><dd>${roleNames[role]||(telegram?'Откройте /app':'Гость')}</dd>
@@ -328,6 +371,19 @@ function go(key){page=key;query=subject=section=originPage='';if(page==='home'||
 document.onclick=e=>{
  const b=e.target.closest('button');if(!b||!data)return
  const d=b.dataset
+ if(d.flip!==undefined){
+   const flipped=b.getAttribute('aria-pressed')!=='true'
+   b.setAttribute('aria-pressed',String(flipped))
+   if(flipped)b.setAttribute('aria-describedby','card-content')
+   else b.removeAttribute('aria-describedby')
+   b.querySelector('.card-front').setAttribute('aria-hidden',String(flipped))
+   b.querySelector('.card-back').setAttribute('aria-hidden',String(!flipped))
+   if(flipped){
+     readCard()
+     b.querySelector('.card-info').innerHTML=cardDetails()
+   }
+   return
+ }
  if(d.help){helpPath.push(d.help);return drawHelp()}
  if(d.return!==undefined)return backHelp()
  if(d.close!==undefined)return closeHelp()
@@ -450,7 +506,8 @@ async function connect(){
  }
  role=fresh?hint:cached.role
  ownGroup=fresh?nextGroup:cached.ownGroup
- const entry={id,username,role,ownGroup,gen:fresh?generation:previousGen,name:user.first_name||'',rev:fresh?rev:cached.rev||0}
+ cardEnvelope=(fresh&&params.get('card'))||cached?.card||''
+ const entry={id,username,role,ownGroup,card:cardEnvelope,gen:fresh?generation:previousGen,name:user.first_name||'',rev:fresh?rev:cached.rev||0}
  const same=remote&&!remote.pending&&Object.keys(entry).every(k=>entry[k]===remote[k])
  rememberEntry(key,entry,same?null:cloud)
  app.ready()

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 600 540">
+ <defs>
+  <pattern id="weave" width="54" height="54" patternUnits="userSpaceOnUse" patternTransform="rotate(23)">
+   <path d="M-27 27Q0 -22 27 27T81 27M-27 27Q0 76 27 27T81 27" fill="none" stroke="#406890" stroke-width=".95" opacity=".24"/>
+  </pattern>
+  <path id="arc" d="M-155 0a155 155 0 0 1 310 0"/>
+  <path id="base" d="M-181 0a181 181 0 0 0 362 0"/>
+  <path id="cross" d="M-5 -16H5V-5H16V5H5V16H-5V5H-16V-5H-5Z"/>
+  <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+   <feTurbulence type="fractalNoise" baseFrequency=".38" numOctaves="3" result="grain"/>
+   <feColorMatrix in="grain" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5 0 0 0 -.92" result="dust"/>
+   <feComposite in="SourceGraphic" in2="dust" operator="in"/>
+  </filter>
+ </defs>
+ <path fill="url(#weave)" d="M0 0H600V540H0z"/>
+ <g transform="translate(300 212) scale(.89) rotate(-12)" fill="#b01c37" filter="url(#ink)">
+  <g fill="none" stroke="#b01c37">
+   <circle r="202" stroke-width="7"/><circle r="191" stroke-width="2"/>
+   <circle r="142" stroke-width="4"/><circle r="133" stroke-dasharray="2 5" stroke-width="3"/>
+  </g>
+  <g text-anchor="middle" font-family="Arial,sans-serif" font-size="35" font-weight="bold" letter-spacing="9">
+   <text><textPath xlink:href="#arc" startOffset="50%">NEDOVRACH</textPath></text>
+   <text><textPath xlink:href="#base" startOffset="50%">НЕДОВРАЧ</textPath></text>
+  </g>
+  <use xlink:href="#cross" x="-167"/><use xlink:href="#cross" x="167"/>
+  <g stroke="#b01c37" fill="none" stroke-linejoin="round" stroke-linecap="round">
+   <path d="M-72 47L-36-52V47L14-52M-18-12V91L33-12M8 39C22 15 57 15 57 29Q57 39 40 39H8L37 96" stroke-width="10"/>
+   <path d="M-18 89V-83Q-18-117 13-117Q43-117 43-86H-57C-113-86-94-60-52-51L52-29C105-17 99 1 61 1H-75C-119 1-111 19-69 26L64 48Q119 59 57 72" stroke-width="7"/>
+  </g>
+  <path d="M41-98Q76-98 85-81Q68-70 47-75L33-84Z"/>
+  <circle cx="65" cy="-86" r="3.6" fill="#e5eef5"/>
+ </g>
+ <g transform="translate(96 451) rotate(-4) skewX(-16)" fill="none" stroke="#193969" stroke-linecap="round" stroke-linejoin="round" stroke-width="5.7">
+  <title>O𝓒𝓛я40k</title>
+  <path d="M50 4C25-15-17 58 14 62C44 67 73-6 40 0Q20 6 22 23"/>
+  <path d="M115 11C147-28 104-34 71 14C31 76 79 78 113 38M95 24Q109 31 147 9"/>
+  <path d="M112 49C165 44 206-34 174-24C154-17 147 36 122 59C93 83 100 37 141 57C165 71 175 64 195 47"/>
+  <path d="M226 23C198 13 176 51 216 43Q201 41 180 64M228 21L217 62Q226 60 243 46"/>
+  <path d="M272 5L242 45L288 41M283 15L263 72M323 10C306 1 277 66 300 62C318 60 344 2 318 12"/>
+  <path d="M332 62C357-17 379-30 373-7Q366 15 340 34M340 44Q384 8 373 30Q368 38 347 44Q360 78 403 48"/>
+  <path d="M26 87Q171 68 419 75Q318 77 209 87" stroke-width="2.8"/>
+ </g>
+</svg>
