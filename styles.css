@@ -310,17 +310,16 @@ nav button.active::before{content:"";position:absolute;inset:0;border-radius:inh
  }
 }
 
-/* Home carousel. A soft full-bleed layer fills the edges around the uncropped artwork. */
+/* Full-bleed backgrounds with a frosted reading area. */
 .hero{position:relative;isolation:isolate;display:grid;container-type:inline-size;overflow:hidden;touch-action:pan-y pinch-zoom;user-select:none;background:#07162a;margin-bottom:24px}
 .hero::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #e1efff38;pointer-events:none}
 .hero-slide{grid-area:1/1;position:relative;isolation:isolate;display:flex;align-items:center;min-height:max(240px,33.34cqw);padding:30px 4.5% 50px;opacity:0;pointer-events:none;transition:opacity .68s ease}
 .hero-slide[aria-hidden=false]{opacity:1;pointer-events:auto}
-.greeting{--art:url(banner.webp?v=2)}
-.candy{--art:url(candy.webp)}
-.hero-slide:not(.celebration)::before,.hero-slide:not(.celebration)::after{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none}
-.hero-slide:not(.celebration)::before{background:linear-gradient(180deg,#06142af0,transparent 48%,#041023ef),var(--art) center/100% 100% no-repeat;filter:blur(14px) brightness(.78);transform:scale(1.06)}
-.hero-slide:not(.celebration)::after{background:linear-gradient(90deg,#051328df,transparent 62%),var(--art) center/contain no-repeat}
-.hero-copy{width:57%;text-shadow:0 2px 10px #0006;transition:transform .65s ease,opacity .45s ease}
+.greeting{--art:url(banner.webp?v=2);--anchor:71%}
+.candy{--art:url(candy.webp);--anchor:75%}
+.hero-slide:not(.celebration){background:var(--art) var(--anchor) center/cover no-repeat}
+.hero-slide::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#041126ed,#0411269c 44%,transparent 72%);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);mask-image:linear-gradient(90deg,#000 32%,transparent 65%);-webkit-mask-image:linear-gradient(90deg,#000 32%,transparent 65%)}
+.hero-copy{position:relative;width:57%;text-shadow:0 2px 10px #0006;transition:transform .65s ease,opacity .45s ease}
 .hero-slide[aria-hidden=true] .hero-copy{transform:translateY(8px);opacity:0}
 .candy h2{font-size:clamp(25px,3.4cqw,38px);line-height:1.17;letter-spacing:-.035em;text-wrap:balance;max-width:23ch;margin-bottom:24px}
 .hero-controls{position:absolute;bottom:2px;left:50%;display:flex;transform:translateX(-50%)}
@@ -332,7 +331,8 @@ nav button.active::before{content:"";position:absolute;inset:0;border-radius:inh
  .hero-slide{padding:21px 4.5% 38px;min-height:clamp(224px,40cqw,275px)}
 }
 @media(max-width:620px){
- .hero-slide:not(.celebration)::after{mask-image:linear-gradient(transparent calc(50% - 16.7cqw),black calc(50% - 14cqw),black calc(50% + 14cqw),transparent calc(50% + 16.7cqw));-webkit-mask-image:linear-gradient(transparent calc(50% - 16.7cqw),black calc(50% - 14cqw),black calc(50% + 14cqw),transparent calc(50% + 16.7cqw))}
+ .hero-slide:not(.celebration){background-size:185% 100%;background-position:74% center}
+ .hero-slide.candy{background-size:171% 100%;background-position:78% center}
  .hero-copy{width:57%}
  .candy h2{font-size:clamp(18px,5.35cqw,26px);margin-bottom:17px}
  .hero-controls{bottom:0}
@@ -340,27 +340,20 @@ nav button.active::before{content:"";position:absolute;inset:0;border-radius:inh
 .holiday:before{background:radial-gradient(ellipse at 5% 25%,#55243d99,transparent 56%),radial-gradient(ellipse at 95% 60%,#275783aa,transparent 66%),linear-gradient(#070d20,#101b35 80%,#291e38)}
 #fireworks{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .holiday .hero{background:linear-gradient(100deg,#16132299,#081631ba);box-shadow:inset 0 1px 0 #ffeacd73,0 10px 40px #06081644}
-.celebration{padding:0;justify-content:space-between;overflow:hidden}
-.celebration h2{width:40%;text-align:center;font:italic 600 5.1cqw/1.02 Georgia,serif;color:#fff1d9;text-shadow:0 3px 20px #f79d5540;letter-spacing:-.045em;padding-bottom:2cqw}
+.celebration{padding:0;overflow:hidden;background:#03091a url(sky-logo.webp) left center/200% 100% no-repeat}
+.celebration picture{position:absolute;inset:0 0 0 40%;pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 18%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%)}
+.celebration img{display:block;width:100%;height:100%;object-fit:cover}
+.celebration::before{z-index:1;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);mask-image:linear-gradient(90deg,black 30%,transparent 53%);-webkit-mask-image:linear-gradient(90deg,black 30%,transparent 53%)}
+.celebration h2{position:relative;z-index:2;width:40%;text-align:center;font:italic 600 5.1cqw/1.02 Georgia,serif;color:#fff1d9;text-shadow:0 3px 20px #f79d5540;letter-spacing:-.045em;padding-bottom:2cqw}
 .celebration strong{display:block;font:800 11cqw/1.05 Manrope,sans-serif;letter-spacing:-.075em;background:linear-gradient(#fff7dc 6%,#ffd893 53%,#f2a95d 81%,#fff8cb);background-clip:text;-webkit-background-clip:text;color:transparent;padding-right:.07em}
-.celebration picture{display:block;width:60%;pointer-events:none}
-.celebration img{display:block;width:100%;height:auto;object-fit:contain}
-@media(min-width:621px){
- .celebration picture{mask-image:linear-gradient(90deg,transparent,#000 9%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%)}
-}
-.celebration{background:linear-gradient(116deg,#29152d80,#020513 40%)}
-.celebration h2{position:relative;z-index:1}
 .holiday .hero:has(.celebration[aria-hidden=false]) .hero-controls{left:20%;bottom:5%}
 .holiday .hero-controls{bottom:6px;background:#091329a6;backdrop-filter:blur(9px);border-radius:30px;border:1px solid #ffe6c83d;padding:0 4px}
 .holiday .hero-controls button{height:26px;position:relative}
 .holiday .hero-controls button::after{content:"";position:absolute;inset:-7px 0}
 .holiday .hero-controls [aria-pressed=true]::before{background:#ffdfa5}
 @media(max-width:620px){
- .celebration{flex-direction:column;justify-content:center;gap:10px;padding:14px 0 35px}
- .celebration h2{padding:0;width:100%;font-size:6.3cqw;white-space:nowrap}
- .celebration strong{display:inline;font-size:8cqw;vertical-align:-.04em}
- .celebration picture{width:100%}
- .holiday .hero:has(.celebration[aria-hidden=false]) .hero-controls{left:50%;bottom:3px}
- .celebration{background:linear-gradient(#21172e,#020513 20%,#020513 90%,#101729)}
- .holiday .hero-controls{bottom:3px}
+ .celebration h2{width:47%;font-size:6.6cqw;padding-bottom:6cqw}
+ .celebration strong{font-size:15cqw}
+ .celebration picture{left:44%}
+ .holiday .hero:has(.celebration[aria-hidden=false]) .hero-controls{left:23%}
 }

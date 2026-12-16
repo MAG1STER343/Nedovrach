@@ -142,9 +142,10 @@ function top(){
  }
  $('select').onchange=e=>{group=e.target.value;save(storeKey+'.group',group);navigate()}
 }
-// Manual preview until the holiday design is approved.
-const holidayPreview=true
-const holidayActive=()=>holidayPreview||(today()>='2026-12-31'&&today()<='2027-01-15')
+function holidayActive(){
+ const day=today()
+ return day>='2026-12-31'&&day<='2027-01-15'
+}
 let holiday=holidayActive(),heroIndex=0,heroTimer
 function applySeason(){
  document.body.classList.toggle('holiday',holiday)
