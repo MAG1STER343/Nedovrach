@@ -10,7 +10,7 @@ function save(k,v){try{localStorage.setItem(k,v)}catch{alert('Хранилище
 const roleNames={student:'Студент',assistant:'П. старосты',headman:'Староста',admin:'Администратор'}
 let greetingName=''
 const botName='NEDOVRACHBOT'
-let section='',originPage='',originScroll=0,keyboard=false,role='',ownGroup='',telegram=false
+let section='',originPage='',originScroll=0,sectionScroll=0,keyboard=false,role='',ownGroup='',telegram=false
 const canEdit=()=>['admin','headman','assistant'].includes(role)
 const groupName=()=>group?group+' группа':'Без группы'
 const action=(key,title)=>`<button class="row action" data-action="${key}">${title} ${icon('ArrowRight')}</button>`
@@ -125,12 +125,22 @@ function profile(){
  ${role==='admin'?action('admin','Админ-панель'):''}
  <footer>Выбор группы здесь меняет только расписание. Для изменения группы в боте откройте /profile.</footer>`
 }
+const motion=matchMedia('(prefers-reduced-motion: no-preference)')
 function top(){
+ const oldTab=$('nav .active')?.getBoundingClientRect()
  $('header').innerHTML=`<div class="wrap"><button class="brand" data-page="home"><img src="logo.svg" alt="">Недоврач</button>
  <nav>${Object.entries(tabs).map(([key,[pic,name]])=>`<button class="${page===key?'active':''} ${key}" data-page="${key}">${icon(pic)}${name}</button>`).join('')}</nav>
  <label class="group">${groupName()} ${icon('ChevronDown')}<select aria-label="Группа"><option value="">Без группы</option>${['29','30'].map(n=>`<option ${group===n?'selected':''} value="${n}">${n} группа</option>`).join('')}</select></label>
  <button class="avatar" aria-label="Профиль" data-page="profile">${avatar()}</button></div>`
- $('select').onchange=e=>{group=e.target.value;save(storeKey+'.group',group);render()}
+ const current=$('nav .active')
+ current.setAttribute('aria-current','page')
+ const rect=current.getBoundingClientRect()
+ if(oldTab?.width&&rect.width&&motion.matches&&oldTab.left!==rect.left){
+   current.style.setProperty('--offset',(oldTab.left-rect.left)+'px')
+   current.style.setProperty('--stretch',oldTab.width/rect.width)
+   current.classList.add('sliding')
+ }
+ $('select').onchange=e=>{group=e.target.value;save(storeKey+'.group',group);navigate()}
 }
 function hero(){
  const now=today(),list=items(now),name=user?.first_name||greetingName
@@ -195,8 +205,8 @@ function homework(){
  ${canEdit()&&!keyboard&&ownGroup?action('quick','Открыть форму ДЗ в Mini App'):''}`
 }
 function panel(){
- if(page==='books')return `${subject?'<button class="back" data-back>← '+(section?'К разделам':originPage?'Назад к расписанию':'Все дисциплины')+'</button>':''}
- <h2>${esc(section?data.sections[section]:data.books[subject]?.name||'Учебные материалы')}</h2>
+ if(page==='books')return `${subject?'<button class="back" data-back>'+icon('ChevronLeft')+'Назад <span>'+(section?'к разделам':originPage?'к расписанию':'к дисциплинам')+'</span></button>':''}
+  <h2>${esc(section?data.sections[section]:data.books[subject]?.name||'Учебные материалы')}</h2>
  ${section?'<p>'+esc(data.books[subject].name)+'</p>':''}
  <input type="search" value="${esc(query)}" placeholder="Поиск по предметам и файлам" aria-label="Поиск">
  <em>${telegram?'Выберите файл, чтобы получить его в чате с ботом.':'Файлы откроются на портале СГМУ.'}</em>
@@ -346,19 +356,38 @@ function drawHelp(){
    submitQuestion(text)
  }
 }
+// Keep the bottom bar in place and animate only the visible viewport, even on long lists.
+let transition
+function navigate(direction=1,scroll=window.scrollY){
+ const update=()=>{
+   render()
+   window.scrollTo(0,scroll)
+ }
+ if(!motion.matches)return update()
+ document.documentElement.style.setProperty('--slide',direction*14+'px')
+ if(!document.startViewTransition){
+   update()
+   main.animate?.([{opacity:.35,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:340,easing:'ease-out'})
+   return
+ }
+ transition?.skipTransition()
+ transition=document.startViewTransition(update)
+ // Rapid taps can supersede a transition before the browser captures its first frame.
+ transition.ready.catch(error=>{if(error.name!=='AbortError')console.warn(error.name)})
+}
 function back(){
  if(help.open){backHelp();return}
  if(page!=='books'||!subject){go('home');return}
  query=''
- if(section){section='';render();window.scrollTo(0,0);return}
+ if(section){section='';navigate(-1,sectionScroll);return}
  subject=''
  if(originPage){page=originPage;originPage=''}
- render();window.scrollTo(0,originScroll)
+ navigate(-1,originScroll)
 }
 function render(){
  top()
  main.innerHTML=(page==='home'?hero():'')+`<div class="grid">${['home','schedule'].includes(page)?schedule():'<section class="panel">'+panel()+'</section>'}${quick()}</div>`
- if($('[type=date]'))$('[type=date]').onchange=e=>{if(e.target.value){selected=e.target.value;render()}}
+ if($('[type=date]'))$('[type=date]').onchange=e=>{if(e.target.value){selected=e.target.value;navigate()}}
  if($('[type=search]'))$('[type=search]').oninput=e=>{query=e.target.value;$('#results').innerHTML=results()}
  if($('#homework'))$('#homework').onsubmit=e=>{
    e.preventDefault()
@@ -370,7 +399,14 @@ function render(){
  if(back&&tg().isVersionAtLeast('6.1'))page==='home'?back.hide():back.show()
 }
 function persist(){save(storeKey,JSON.stringify(tasks));render()}
-function go(key){page=key;query=subject=section=originPage='';if(page==='home'||page==='schedule')selected=today();render();window.scrollTo(0,0)}
+function go(key){
+ const keys=Object.keys(tabs)
+ const dir=keys.indexOf(key)<keys.indexOf(page)?-1:1
+ page=key
+ query=subject=section=originPage=''
+ if(page==='home'||page==='schedule')selected=today()
+ navigate(dir,0)
+}
 document.onclick=e=>{
  const b=e.target.closest('button');if(!b||!data)return
  const d=b.dataset
@@ -393,19 +429,20 @@ document.onclick=e=>{
  if(d.action)return send(d.action)
  if(d.back!==undefined)return back()
  if(d.page)return go(d.page)
- if(d.group){group=d.group;save(storeKey+'.group',group);render();return}
+ if(d.group){group=d.group;save(storeKey+'.group',group);navigate();return}
  if(d.toggle!==undefined){tasks[d.toggle].done=!tasks[d.toggle].done;return persist()}
  if(d.delete!==undefined){tasks.splice(+d.delete,1);return persist()}
+ const previousDay=selected
  if(d.day)selected=d.day
  else if(d.step)selected=add(selected,+d.step)
  else if(d.subject&&data.books[d.subject]){
    originScroll=window.scrollY
    originPage=page==='books'?'':page
-   page='books';subject=d.subject;query=section='';window.scrollTo(0,0)
+   page='books';subject=d.subject;query=section='';return navigate(1,0)
  }
- else if(d.section){section=d.section;query='';window.scrollTo(0,0)}
+ else if(d.section){sectionScroll=window.scrollY;section=d.section;query='';return navigate(1,0)}
  else return
- render()
+ navigate(selected<previousDay?-1:1)
 }
 function showLogin(changed=false){
  document.body.classList.add('first-login')

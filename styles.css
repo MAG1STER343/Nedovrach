@@ -284,3 +284,32 @@ body:has(.help[open]){overflow:hidden}
 .card-info strong{display:block;font-size:clamp(14px,4.1cqw,23px);line-height:1.17}
 .card-info .full strong{color:#94223d}
 @media(prefers-reduced-motion:reduce){.card-rotor{transition:none}}
+
+/* Material titles and navigation */
+#results .row{gap:12px;padding-block:19px;transition:background .22s,transform .22s}
+#results .row div{font-size:clamp(18px,2.2vw,21px);line-height:1.33;font-weight:680;letter-spacing:-.015em}
+#results em{display:block;font-size:clamp(14px,1.6vw,16px);font-weight:500;letter-spacing:0;margin-top:6px}
+#results .row>svg{flex:none;color:#bcd0e6}
+.back{min-height:48px;margin:0 0 20px;gap:6px;padding:10px 17px 10px 11px;font-size:18px;font-weight:750;color:#fff4f6;border:1px solid #ffafc366;border-radius:17px;background:linear-gradient(155deg,#ffafbf45,#dc34582b 65%),#391f35b8;box-shadow:inset 0 1px 0 #fff4,0 5px 15px #050c212b}
+.back span{font-size:15px;color:#ffd0d9;font-weight:550}
+.back svg{width:25px;height:25px;stroke-width:2.6}
+@media(max-width:370px){.back{font-size:17px;padding-inline:8px 12px}.back span{font-size:14px}#results .row{gap:9px}}
+nav button.active{position:relative;isolation:isolate;background:none;box-shadow:none;color:#ffd4dc}
+nav button.active::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;background:linear-gradient(150deg,#ffffff38,#fe829626 42%,#de30523b),#a3365226;border:1px solid #ffbdcb50;box-shadow:inset 0 1px 1px #fff4,inset 0 -1px 4px #ff91b235,0 3px 14px #080d242e;transform-origin:left center}
+@media(prefers-reduced-motion:no-preference){
+ nav .sliding::before{animation:glide .44s cubic-bezier(.2,.76,.25,1)}
+ @keyframes glide{from{transform:translateX(var(--offset)) scaleX(var(--stretch))}55%{filter:brightness(1.32)}to{transform:none}}
+ .back:active,#results .row:active{transform:scale(.975);background-color:#dbeeff19}
+ @keyframes pane-out{to{opacity:0;filter:blur(4px);transform:translateX(calc(-1 * var(--slide)))}}
+ @keyframes pane-in{from{opacity:0;filter:blur(6px);transform:translateX(var(--slide))}to{opacity:1;filter:blur(0);transform:none}}
+ ::view-transition{pointer-events:none}
+ ::view-transition-old(root){animation:pane-out .26s ease-in both}
+ ::view-transition-new(root){animation:pane-in .42s cubic-bezier(.21,.65,.23,1) both}
+ ::view-transition-group(root){animation-duration:.42s}
+ @media(max-width:850px){
+   nav{view-transition-name:tabbar}
+   ::view-transition-group(tabbar){z-index:2;animation:none}
+   ::view-transition-old(tabbar){display:none}
+   ::view-transition-new(tabbar){animation:none;mix-blend-mode:normal}
+ }
+}
