@@ -142,10 +142,40 @@ function top(){
  }
  $('select').onchange=e=>{group=e.target.value;save(storeKey+'.group',group);navigate()}
 }
-let heroIndex=0,heroTimer
+// Manual preview until the holiday design is approved.
+const holidayPreview=true
+const holidayActive=()=>holidayPreview||(today()>='2026-12-31'&&today()<='2027-01-15')
+let holiday=holidayActive(),heroIndex=0,heroTimer
+function applySeason(){
+ document.body.classList.toggle('holiday',holiday)
+ if(holiday&&motion.matches){
+   import('./fireworks.js?v=1').then(({startFireworks})=>{
+     if(holiday&&motion.matches)startFireworks()
+   }).catch(()=>{})
+ }else document.dispatchEvent(new Event('stop-fireworks'))
+}
+applySeason()
+motion.addEventListener?.('change',applySeason)
+function refreshSeason(){
+ if(holiday!==holidayActive()){
+   holiday=!holiday
+   heroIndex=0
+   applySeason()
+   if(data&&page==='home')render()
+ }
+}
+document.addEventListener('visibilitychange',refreshSeason)
+setInterval(refreshSeason,60000)
 function hero(){
  const now=today(),list=items(now),name=user?.first_name||greetingName
  return `<section class="hero" data-day="${now}" aria-label="Главное" aria-roledescription="Карусель">
+ ${holiday?`<div class="hero-slide celebration">
+ <h2>С Новым <strong>2027</strong> годом!</h2>
+ <picture>
+ <source media="(prefers-reduced-motion: reduce)" srcset="sky-logo.webp">
+ <img src="sky-logo.gif" draggable="false" width="704" height="396" alt="Салют в форме логотипа Недоврача в ночном небе над Волгой">
+ </picture>
+ </div>`:''}
  <div class="hero-slide greeting"><div class="hero-copy">
  <small>${icon('Snowflake')}<span>${fmt(now,{weekday:'long'})}, ${label(now)}</span></small>
  <h1>${name?'Привет, '+esc(name)+'!':'Привет, студент!'}</h1>
@@ -155,20 +185,22 @@ function hero(){
  <h2>Для добавления своей группы в бота обратитесь администратору</h2>
  <button class="primary" data-help="write">Написать ${icon('MessageCircle')}</button></div></div>
  <div class="hero-controls">
- <button aria-label="Приветствие" data-slide="0"></button><button aria-label="Добавление группы" data-slide="1"></button>
+ ${[...(holiday?['С Новым 2027 годом!']:[]),'Приветствие','Добавление группы'].map((title,i)=>`<button aria-label="${title}" data-slide="${i}"></button>`).join('')}
  </div></section>`
 }
 function scheduleSlide(){
  clearTimeout(heroTimer)
  const root=$('.hero')
  if(!root||document.hidden||help.open||!motion.matches||root.querySelector(':focus-visible'))return
- heroTimer=setTimeout(()=>showSlide(1-heroIndex),10000)
+ heroTimer=setTimeout(()=>showSlide(heroIndex+1),10000)
 }
 function showSlide(index){
  const root=$('.hero')
  if(!root)return
+ const slides=root.querySelectorAll('.hero-slide')
+ index=(index+slides.length)%slides.length
  heroIndex=index
- root.querySelectorAll('.hero-slide').forEach((slide,i)=>{
+ slides.forEach((slide,i)=>{
    slide.inert=i!==index
    slide.setAttribute('aria-hidden',String(i!==index))
  })
@@ -195,7 +227,7 @@ function bindHero(){
    start=null
    if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)*1.3){
      blockClick=true
-     showSlide(1-heroIndex)
+     showSlide(heroIndex+(dx<0?1:-1))
    }else scheduleSlide()
  }
  root.onclick=e=>{
@@ -205,13 +237,13 @@ function bindHero(){
  }
  root.onwheel=e=>{
    if(Math.abs(e.deltaX)<=Math.abs(e.deltaY)||Math.abs(e.deltaX)<3)return
-   if(e.timeStamp-lastWheel>450||!lastWheel)showSlide(1-heroIndex)
+   if(e.timeStamp-lastWheel>450||!lastWheel)showSlide(heroIndex+Math.sign(e.deltaX))
    lastWheel=e.timeStamp
  }
  root.onkeydown=e=>{
    if(!['ArrowLeft','ArrowRight'].includes(e.key))return
    e.preventDefault()
-   showSlide(1-heroIndex)
+   showSlide(heroIndex+(e.key==='ArrowRight'?1:-1))
    root.querySelectorAll('[data-slide]')[heroIndex].focus({preventScroll:true})
  }
  root.onfocusin=scheduleSlide
