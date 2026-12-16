@@ -142,14 +142,83 @@ function top(){
  }
  $('select').onchange=e=>{group=e.target.value;save(storeKey+'.group',group);navigate()}
 }
+let heroIndex=0,heroTimer
 function hero(){
  const now=today(),list=items(now),name=user?.first_name||greetingName
- return `<section class="hero" data-day="${now}"><div>
+ return `<section class="hero" data-day="${now}" aria-label="Главное" aria-roledescription="Карусель">
+ <div class="hero-slide greeting"><div class="hero-copy">
  <small>${icon('Snowflake')}<span>${fmt(now,{weekday:'long'})}, ${label(now)}</span></small>
  <h1>${name?'Привет, '+esc(name)+'!':'Привет, студент!'}</h1>
- <p>${!group?'Выберите группу для расписания':list.length?'Сегодня <b>'+count(list.length)+'</b> · Начало в <b>'+list[0][0].split('-')[0]+'</b>':'На сегодня занятий в расписании нет'}</p>
- <button class="primary" data-help="ask">Задать вопрос ${icon('MessageCircle')}</button></div></section>`
+ <p>${!group?'Выберите группу для расписания':list.length?'Сегодня <b>'+count(list.length)+'</b> · Начало в <b>'+list[0][0].split('-')[0]+'</b>':'На сегодня занятий нет'}</p>
+ <button class="primary" data-help="ask">Задать вопрос ${icon('MessageCircle')}</button></div></div>
+ <div class="hero-slide candy"><div class="hero-copy">
+ <h2>Для добавления своей группы в бота обратитесь администратору</h2>
+ <button class="primary" data-help="write">Написать ${icon('MessageCircle')}</button></div></div>
+ <div class="hero-controls">
+ <button aria-label="Приветствие" data-slide="0"></button><button aria-label="Добавление группы" data-slide="1"></button>
+ </div></section>`
 }
+function scheduleSlide(){
+ clearTimeout(heroTimer)
+ const root=$('.hero')
+ if(!root||document.hidden||help.open||!motion.matches||root.querySelector(':focus-visible'))return
+ heroTimer=setTimeout(()=>showSlide(1-heroIndex),10000)
+}
+function showSlide(index){
+ const root=$('.hero')
+ if(!root)return
+ heroIndex=index
+ root.querySelectorAll('.hero-slide').forEach((slide,i)=>{
+   slide.inert=i!==index
+   slide.setAttribute('aria-hidden',String(i!==index))
+ })
+ root.querySelectorAll('[data-slide]').forEach((dot,i)=>dot.setAttribute('aria-pressed',String(i===index)))
+ scheduleSlide()
+}
+function bindHero(){
+ clearTimeout(heroTimer)
+ const root=$('.hero')
+ if(!root)return
+ showSlide(heroIndex)
+ let start,blockClick=false,lastWheel=0
+ root.onpointerdown=e=>{
+   if(!e.isPrimary||e.button!==0)return
+   blockClick=false
+   start={x:e.clientX,y:e.clientY}
+   clearTimeout(heroTimer)
+   e.target.setPointerCapture(e.pointerId)
+ }
+ root.onpointercancel=()=>{start=null;scheduleSlide()}
+ root.onpointerup=e=>{
+   if(!start||!e.isPrimary)return
+   const dx=e.clientX-start.x,dy=e.clientY-start.y
+   start=null
+   if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)*1.3){
+     blockClick=true
+     showSlide(1-heroIndex)
+   }else scheduleSlide()
+ }
+ root.onclick=e=>{
+   if(blockClick&&e.detail){blockClick=false;e.stopPropagation();return}
+   const dot=e.target.closest('[data-slide]')
+   if(dot)showSlide(Number(dot.dataset.slide))
+ }
+ root.onwheel=e=>{
+   if(Math.abs(e.deltaX)<=Math.abs(e.deltaY)||Math.abs(e.deltaX)<3)return
+   if(e.timeStamp-lastWheel>450||!lastWheel)showSlide(1-heroIndex)
+   lastWheel=e.timeStamp
+ }
+ root.onkeydown=e=>{
+   if(!['ArrowLeft','ArrowRight'].includes(e.key))return
+   e.preventDefault()
+   showSlide(1-heroIndex)
+   root.querySelectorAll('[data-slide]')[heroIndex].focus({preventScroll:true})
+ }
+ root.onfocusin=scheduleSlide
+ root.onfocusout=()=>queueMicrotask(scheduleSlide)
+}
+document.addEventListener('visibilitychange',scheduleSlide)
+motion.addEventListener?.('change',scheduleSlide)
 function schedule(){
  if(!group)return `<section class="panel timetable"><h2>Расписание</h2><p>Выберите учебную группу</p>
  <div class="pick">${['29','30'].map(n=>`<button data-group="${n}">${n} группа ${icon('ArrowRight')}</button>`).join('')}</div></section>`
@@ -301,6 +370,7 @@ async function submitQuestion(text){
 function closeHelp(){
  if(sendingQuestion)return
  help.close()
+ scheduleSlide()
  helpPath=[]
  if(page==='home'&&tg()?.isVersionAtLeast('6.1'))tg().BackButton.hide()
 }
@@ -332,6 +402,7 @@ function drawHelp(){
   <div class="help-content"><div class="invitation"><i class="c0">${icon(step==='faq'?'CircleHelp':'MessageCircle')}</i>
   <h2 id="help-title" tabindex="-1">${title}</h2></div>${body}</div>`
  if(!help.open)help.showModal()
+ clearTimeout(heroTimer)
  help.scrollTop=0
  $('#help-title').focus({preventScroll:true})
  if(tg()?.isVersionAtLeast('6.1'))tg().BackButton.show()
@@ -387,6 +458,7 @@ function back(){
 function render(){
  top()
  main.innerHTML=(page==='home'?hero():'')+`<div class="grid">${['home','schedule'].includes(page)?schedule():'<section class="panel">'+panel()+'</section>'}${quick()}</div>`
+ bindHero()
  if($('[type=date]'))$('[type=date]').onchange=e=>{if(e.target.value){selected=e.target.value;navigate()}}
  if($('[type=search]'))$('[type=search]').oninput=e=>{query=e.target.value;$('#results').innerHTML=results()}
  if($('#homework'))$('#homework').onsubmit=e=>{
