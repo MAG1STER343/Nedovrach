@@ -32,6 +32,40 @@ function boundReport(admin) {
   if(Buffer.byteLength(JSON.stringify(report),'utf8')>MAX_REPORT_BYTES) throw Error('unavailable');
   return report;
 }
+
+const ACCENTS=new Set(['teal','iris','coral','amber','blue','rose']);
+// Only user-facing display names. Never pass Telegram identifiers or raw attributes.
+const printableName=/^[\p{L}\p{M}\p{N}\p{So} .~+'\u2019\-\u2010\u2011]+$/u;
+const printableInitials=/^(?:\p{L}\p{M}*){1,3}$/u;
+const physicalNames={
+  voice:/^voice_messages\/audio_[1-9]\d{0,4}@(?:0[1-9]|[12]\d|3[01])-(?:0[1-9]|1[0-2])-20\d{2}_(?:[01]\d|2[0-3])-[0-5]\d-[0-5]\d\.ogg$/,
+  roundVideo:/^round_video_messages\/video(?: \([1-9]\d{0,4}\))?\.mp4$/
+};
+function neatText(value,max) {
+  const text=label(value,max).normalize('NFC');
+  if(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\uFFFD]|[@#\\/]|(?:[a-z\d-]+\.)+[a-z]{2,}(?![a-z])|(?:.*\d){7}/iu.test(text))throw Error('private label');
+  return text;
+}
+function newSections(x,out) {
+  if(x.participants!==undefined) out.participants=list(x.participants,64).map(raw=>{
+    const v=object(raw),displayName=neatText(v.displayName,64),initials=neatText(v.initials,8);
+    if(!printableName.test(displayName)||(displayName.match(/\p{N}/gu)||[]).length>3||!printableInitials.test(initials)||!ACCENTS.has(v.accent))throw Error('participant');
+    return {displayName,initials,accent:v.accent};
+  });
+  if(x.mediaMoments!==undefined) {
+    const keys=new Set();
+    out.mediaMoments=list(x.mediaMoments,12).map(raw=>{
+      const v=object(raw);
+      if(v.kind!=='voice'&&v.kind!=='roundVideo')throw Error('moment');
+      const day=date(v.date,out.year);
+      if(day<out.period.from||day>out.period.to)throw Error('moment day');
+      const caption=neatText(v.caption,160);
+      if(typeof v.fileKey!=='string'||v.fileKey.length>110||/[\r\n]/.test(v.fileKey)||!physicalNames[v.kind].test(v.fileKey)||keys.has(v.fileKey))throw Error('file key');
+      keys.add(v.fileKey);
+      return {kind:v.kind,date:day,caption,fileKey:v.fileKey};
+    });
+  }
+}
 function sanitizedReport(x) {
   if (x.schema!==1 || !Number.isInteger(x.year) || x.year<2000 || x.year>2099 || typeof x.partial!=='boolean') throw Error('schema');
   const year=x.year, from=date(x.period?.from,year), to=date(x.period?.to,year);
@@ -84,15 +118,16 @@ function sanitizedReport(x) {
       out.coverage[field]=bucket;
     }
   }
+  newSections(x,out);
   return out;
 }
 const authenticated=withTelegram(async({res,fail,body,user,admin})=>{
   if(!/^[1-9]\d{0,15}$/.test(admin||'') || !Number.isSafeInteger(Number(admin))) return fail(503);
   if(String(user.id)!==admin) return fail(403);
   try {
-    const report=boundReport(admin);
+    const report=sanitizedReport(boundReport(admin));
     if(body.checkOnly===true) return res.status(200).json({allowed:true});
-    return res.status(200).json(sanitizedReport(report));
+    return res.status(200).json(report);
   } catch {return fail(503);}
 });
 module.exports=(req,res)=>{
