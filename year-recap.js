@@ -1,5 +1,5 @@
-import {mountStory} from "./year-story.js?v=1";
-const root=new URL("./year-recap.css?v=3",import.meta.url);
+import {mountStory} from "./year-story.js?v=2";
+const root=new URL("./year-recap.css?v=4",import.meta.url);
 const el=(type,cl,txt)=>{const n=document.createElement(type);if(cl)n.className=cl;if(txt!==undefined)n.textContent=txt;return n};
 const makeButton=(label,cl,fn)=>{const b=el("button",cl,label);b.type="button";b.onclick=fn;return b};
 function attachStyle(){let link=document.querySelector("link[data-nyr]");if(!link){link=el("link");link.rel="stylesheet";link.dataset.nyr="";document.head.append(link)}if(link.href!==root.href)link.href=root.href}

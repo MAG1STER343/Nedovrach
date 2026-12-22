@@ -27,22 +27,27 @@ export function makeMediaBank(source){
   return fresh.size;
  }
  function mount(parent,kind){
-  clean();if(!Object.hasOwn(DIR,kind))return;const picks=arr.filter(x=>x.kind===kind),manual=!picks.length;let chosen=null;
+  clean();if(!Object.hasOwn(DIR,kind))return;const circles=kind==="roundVideo",picks=arr.filter(x=>x.kind===kind).slice(0,circles?2:12),manual=!picks.length,slots=manual&&circles?[null,null]:picks,chosen=new Map(),thumbs=new Map();
   const label=kind==="voice"?"голосовое":"кружок";const box=elem("div","ws-media");box.dataset.ui="";
   let active=0,player=null,url=null,ended=false;
-  const list=elem("div","ws-picks");
-  const note=elem("p","ws-caption");const instruction=elem("p","ws-muted",manual?"Выберите одну запись из своего экспорта. Архив остаётся на устройстве: сайт не получает ни файл, ни его название.":"Записи остались на вашем устройстве. Выберите папку экспорта Telegram или один из указанных файлов. Архив остаётся на устройстве: файлы не отправляются на сайт.");
+  const list=elem("div",circles?"ws-picks ws-circle-picks":"ws-picks");
+  const note=elem("p","ws-caption");const instruction=elem("p","ws-muted",manual?"Выберите запись на устройстве. Ничего не загружается.":"Подключите папку экспорта один раз или выберите файл. Всё остаётся у вас.");
   const status=elem("p","ws-local-state");status.setAttribute("role","status");const stage=elem("div","ws-media-stage");
   const actions=elem("div","ws-buttons"),folder=elem("input"),single=elem("input");
-  folder.type="file";folder.multiple=true;folder.setAttribute("webkitdirectory","");folder.hidden=true;single.type="file";single.multiple=!manual;single.hidden=true;single.accept=kind==="voice"?".ogg,audio/ogg,application/ogg":".mp4,video/mp4";const folderBtn=button("Папка экспорта",()=>folder.click()),singleBtn=button(manual?(kind==="voice"?"Выбрать голосовое (.ogg)":"Выбрать кружок (.mp4)"):"Выбрать файл",()=>single.click());
+  folder.type="file";folder.multiple=true;folder.setAttribute("webkitdirectory","");folder.hidden=true;single.type="file";single.multiple=!manual;single.hidden=true;single.accept=kind==="voice"?".ogg,audio/ogg,application/ogg":".mp4,video/mp4";const folderBtn=button("Подключить папку",()=>folder.click()),singleBtn=button(manual?(kind==="voice"?"Выбрать голосовое (.ogg)":"Выбрать кружок (.mp4)"):"Выбрать файл",()=>single.click());
   if(!manual&&"webkitdirectory" in folder)actions.append(folderBtn);actions.append(singleBtn);
+  const releaseThumb=(i)=>{const old=thumbs.get(i);if(!old)return;old.el.removeAttribute("src");old.el.load();old.el.remove();URL.revokeObjectURL(old.url);thumbs.delete(i)};
+  const slotFile=i=>manual?chosen.get(i):matches.get(picks[i]?.fileKey);
+  function paintCircle(i){const btn=list.children[i];if(!btn)return;const face=btn.querySelector(".ws-circle-face"),blurb=btn.querySelector(".ws-circle-availability"),f=slotFile(i);if(!face||!blurb)return;blurb.textContent=f?"Готов к просмотру":manual?"Выберите свой файл":"Из архива";if(thumbs.get(i)?.file===f)return;releaseThumb(i);if(!f)return;
+   const clip=elem("video","ws-circle-thumb");clip.muted=true;clip.defaultMuted=true;clip.setAttribute("muted","");clip.setAttribute("playsinline","");clip.playsInline=true;clip.preload="metadata";clip.disablePictureInPicture=true;clip.tabIndex=-1;clip.setAttribute("aria-hidden","true");const thumbURL=URL.createObjectURL(f);thumbs.set(i,{file:f,url:thumbURL,el:clip});clip.addEventListener("loadedmetadata",()=>{if(thumbs.get(i)?.el===clip&&Number.isFinite(clip.duration)&&clip.duration>.04)try{clip.currentTime=Math.min(.07,clip.duration/3)}catch{}});clip.src=thumbURL;face.append(clip);
+  }
   const clear=()=>{if(player){player.pause();player.removeAttribute("src");player.load();player=null}if(url){URL.revokeObjectURL(url);url=null}stage.replaceChildren()};
   function selected(){
-   if(ended)return;clear();const m=picks[active];note.textContent=manual?(kind==="voice"?"Иногда одно голосовое говорит больше, чем целая переписка.":"Вместо ещё одного числа можно открыть видеокружок.") :m.caption.slice(0,220);status.textContent="";
-   for(const [i,b] of [...list.children].entries())b.setAttribute("aria-pressed",String(i===active));
-   const f=manual?chosen:matches.get(m.fileKey);if(!f){if(manual){const cover=elem("div","ws-manual-cover"),icon=elem("span","ws-manual-icon"),h=elem("b","",kind==="voice"?"Голос из архива":"Кружок из архива");cover.dataset.kind=kind;icon.setAttribute("aria-hidden","true");if(kind==="voice"){for(const height of [15,35,61,43,89,55,76,37,58,26,47,19]){const bar=elem("i");bar.style.height=height+"%";icon.append(bar)}}cover.append(icon,h);stage.append(cover)}else{const tip=elem("p","ws-file","Файл: "+m.fileKey);tip.dir="auto";stage.append(tip)}return}
+   if(ended)return;clear();const m=picks[active];note.textContent=manual?(circles?"Выбери один из двух кружков.":"Тут можно включить своё голосовое.") :m.caption.slice(0,160);status.textContent="";
+   for(const [i,b] of [...list.children].entries()){b.setAttribute("aria-pressed",String(i===active));if(circles)paintCircle(i)}
+   const f=slotFile(active);if(!f){if(manual&&circles)return;if(manual){const cover=elem("div","ws-manual-cover"),icon=elem("span","ws-manual-icon"),h=elem("b","",kind==="voice"?"Голос из архива":"Кружок из архива");cover.dataset.kind=kind;icon.setAttribute("aria-hidden","true");if(kind==="voice"){for(const height of [15,35,61,43,89,55,76,37,58,26,47,19]){const bar=elem("i");bar.style.height=height+"%";icon.append(bar)}}cover.append(icon,h);stage.append(cover)}else{const tip=elem("p","ws-file","Файл: "+m.fileKey.split("/").pop());tip.dir="auto";stage.append(tip)}return}
    const media=elem(kind==="voice"?"audio":"video","ws-local-player");
-   media.preload="none";if(kind==="roundVideo"){media.playsInline=true;media.controls=false;media.disablePictureInPicture=true;media.setAttribute("playsinline","")}
+   media.preload="none";if(kind==="roundVideo"){media.muted=true;media.defaultMuted=true;media.setAttribute("muted","");media.playsInline=true;media.controls=false;media.disablePictureInPicture=true;media.setAttribute("playsinline","")}
    player=media;url=URL.createObjectURL(f);media.src=url;const stamp=elem("span","ws-time","0:00");
    const play=button("Слушать "+label,async()=>{try{if(!media.paused){media.pause();return}await media.play()}catch{status.textContent="Не удалось воспроизвести. Проверьте, поддерживает ли браузер формат файла."}});
    if(kind==="roundVideo")play.textContent="Смотреть кружок";
@@ -54,14 +59,14 @@ export function makeMediaBank(source){
    media.addEventListener("pause",()=>{play.textContent=kind==="voice"?"Слушать голосовое":"Смотреть кружок";box.dataset.playing="false"});
    media.addEventListener("ended",()=>{play.textContent="Ещё раз";box.dataset.playing="false"});
    media.addEventListener("error",()=>{if(media===player&&!ended&&media.hasAttribute("src"))status.textContent="Не удалось проиграть выбранный файл в этом браузере."});
-   const ctrls=elem("div","ws-player-buttons");ctrls.append(play,stamp,track);stage.append(media,ctrls);
+   const ctrls=elem("div","ws-player-buttons");ctrls.append(play);if(circles){const sound=button("Включить звук",()=>{media.muted=!media.muted;sound.textContent=media.muted?"Включить звук":"Выключить звук";sound.setAttribute("aria-pressed",String(!media.muted))});sound.classList.add("ws-sound");sound.setAttribute("aria-pressed","false");ctrls.append(sound)}ctrls.append(stamp,track);stage.append(media,ctrls);
   }
-  const process=(input,bulk)=>{if(manual){if(bulk||input.files.length!==1)return;const f=input.files[0];input.value="";if(!validFile(f,kind)){status.textContent=kind==="voice"?"Нужен звуковой файл .ogg.":"Нужен видеофайл .mp4.";return}chosen=f;selected();status.textContent="Запись готова. Нажмите, чтобы воспроизвести.";return}const c=ingest(input.files,bulk);input.value="";selected();status.textContent=c?"Найдено подходящих файлов: "+c+".":"Нужного файла не найдено. Выберите папку нужного экспорта или конкретную запись."};
+  const process=(input,bulk)=>{if(manual){if(bulk||input.files.length!==1)return;const f=input.files[0];input.value="";if(!validFile(f,kind)){status.textContent=kind==="voice"?"Нужен звуковой файл .ogg.":"Нужен видеофайл .mp4.";return}chosen.set(active,f);selected();status.textContent="Готово к просмотру.";return}const names=Array.from(input.files,x=>x.name);const c=ingest(input.files,bulk);if(!bulk&&c&&names.length===1){let idx=picks.findIndex(x=>x.fileKey.split("/")[1]===names[0]);if(idx>=0)active=idx}input.value="";selected();status.textContent=c?"Найдено подходящих файлов: "+c+".":"Нужного файла не найдено. Выберите папку нужного экспорта или конкретную запись."};
   folder.addEventListener("change",()=>process(folder,true));single.addEventListener("change",()=>process(single,false));
-  for(const [i,m] of picks.entries()){const b=button((i+1)+" · "+(m.date||label),()=>{active=i;selected()});list.append(b)}
-  if(picks.length>1)box.append(list);
+  for(const [i,m] of slots.entries()){if(circles){const n=String(i+1).padStart(2,"0"),b=button("",()=>{if(i!==active){active=i;selected()}});b.className="ws-circle-choice";b.setAttribute("aria-label","Выбрать кружок "+(i+1));const face=elem("span","ws-circle-face"),index=elem("span","ws-circle-no",n);face.append(index);const cap=elem("span","ws-circle-title",m?.date&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(m.date)?m.date.slice(8)+"."+m.date.slice(5,7):"Кружок "+n);b.append(face,cap,elem("small","ws-circle-availability",""));list.append(b)}else{const b=button((i+1)+" · "+(m?.date||label),()=>{active=i;selected()});list.append(b)}}
+  if(slots.length>1)box.append(list);
   box.append(note,stage,instruction,actions,status);if(!manual)box.append(folder);box.append(single);parent.append(box);selected();
-  clean=()=>{ended=true;clear();chosen=null;box.remove();clean=()=>{}};
+  clean=()=>{ended=true;clear();for(const i of [...thumbs.keys()])releaseThumb(i);chosen.clear();box.remove();clean=()=>{}};
  }
  return {mount,leave:()=>clean(),destroy:()=>{clean();matches.clear()},has:kind=>arr.some(x=>x.kind===kind)};
 }

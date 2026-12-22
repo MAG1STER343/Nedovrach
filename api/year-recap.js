@@ -33,38 +33,42 @@ function boundReport(admin) {
   return report;
 }
 
-const ACCENTS=new Set(['teal','iris','coral','amber','blue','rose']);
-// Only user-facing display names. Never pass Telegram identifiers or raw attributes.
-const printableName=/^[\p{L}\p{M}\p{N}\p{So} .~+'\u2019\-\u2010\u2011]+$/u;
-const printableInitials=/^(?:\p{L}\p{M}*){1,3}$/u;
-const physicalNames={
-  voice:/^voice_messages\/audio_[1-9]\d{0,4}@(?:0[1-9]|[12]\d|3[01])-(?:0[1-9]|1[0-2])-20\d{2}_(?:[01]\d|2[0-3])-[0-5]\d-[0-5]\d\.ogg$/,
-  roundVideo:/^round_video_messages\/video(?: \([1-9]\d{0,4}\))?\.mp4$/
-};
-function neatText(value,max) {
-  const text=label(value,max).normalize('NFC');
+const ACCENTS = Object.freeze(['teal','iris','coral','amber','blue','rose']);
+const handle = /^@[A-Za-z][A-Za-z0-9_]{3,31}$/;
+const alias = /^Участник №(?:0[1-9]|[1-5][0-9]|6[0-4])$/u;
+const full=(rule,text)=>typeof text==='string'&&rule.exec(text)?.[0]===text;
+const localCircle=/^round_video_messages\/video(?: \([1-9]\d{0,4}\))?\.mp4$/;
+function neatCaption(s) {
+  const text=label(s,160).normalize('NFC');
   if(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\uFFFD]|[@#\\/]|(?:[a-z\d-]+\.)+[a-z]{2,}(?![a-z])|(?:.*\d){7}/iu.test(text))throw Error('private label');
   return text;
 }
-function newSections(x,out) {
-  if(x.participants!==undefined) out.participants=list(x.participants,64).map(raw=>{
-    const v=object(raw),displayName=neatText(v.displayName,64),initials=neatText(v.initials,8);
-    if(!printableName.test(displayName)||(displayName.match(/\p{N}/gu)||[]).length>3||!printableInitials.test(initials)||!ACCENTS.has(v.accent))throw Error('participant');
-    return {displayName,initials,accent:v.accent};
-  });
-  if(x.mediaMoments!==undefined) {
-    const keys=new Set();
-    out.mediaMoments=list(x.mediaMoments,12).map(raw=>{
-      const v=object(raw);
-      if(v.kind!=='voice'&&v.kind!=='roundVideo')throw Error('moment');
-      const day=date(v.date,out.year);
-      if(day<out.period.from||day>out.period.to)throw Error('moment day');
-      const caption=neatText(v.caption,160);
-      if(typeof v.fileKey!=='string'||v.fileKey.length>110||/[\r\n]/.test(v.fileKey)||!physicalNames[v.kind].test(v.fileKey)||keys.has(v.fileKey))throw Error('file key');
-      keys.add(v.fileKey);
-      return {kind:v.kind,date:day,caption,fileKey:v.fileKey};
-    });
+function anonAt(i){return {displayName:'Участник №'+String(i+1).padStart(2,'0'),initials:'У',accent:ACCENTS[i%ACCENTS.length]};}
+function newSections(x,out){
+  // The previous private input contains display names, not verified usernames.
+  // Never disclose those names through the new handler, even during rollback.
+  if(x.presentationVersion===undefined || x.presentationVersion===1){
+    if(x.participants!==undefined)out.participants=list(x.participants,64).map((_v,i)=>anonAt(i));
+    if(x.mediaMoments!==undefined)out.mediaMoments=[];
+    return;
   }
+  if(x.presentationVersion!==2)throw Error('presentation version');out.presentationVersion=2;
+  const seen=new Set();
+  out.participants=list(x.participants,64).map(raw=>{
+    const v=object(raw),name=v.displayName,username=full(handle,name);
+    if(!username&&!full(alias,name))throw Error('expected handle or anonymous label');
+    if(!ACCENTS.includes(v.accent)||seen.has(name.toLowerCase()))throw Error('duplicate or invalid participant');
+    seen.add(name.toLowerCase());
+    // No old name, original autocontact initials, author ID or avatar can pass.
+    return {displayName:name,initials:username?name.slice(1,2).toUpperCase():'У',accent:v.accent};
+  });
+  const clips=list(x.mediaMoments,2);if(clips.length!==2)throw Error('two circles required');
+  const keys=new Set();out.mediaMoments=clips.map(raw=>{
+    const v=object(raw);if(v.kind!=='roundVideo'||!full(localCircle,v.fileKey)||keys.has(v.fileKey))throw Error('invalid local circle');
+    const day=date(v.date,out.year);if(day<out.period.from||day>out.period.to)throw Error('outside report');
+    const caption=neatCaption(v.caption);keys.add(v.fileKey);
+    return {kind:'roundVideo',date:day,caption,fileKey:v.fileKey};
+  });
 }
 function sanitizedReport(x) {
   if (x.schema!==1 || !Number.isInteger(x.year) || x.year<2000 || x.year>2099 || typeof x.partial!=='boolean') throw Error('schema');
