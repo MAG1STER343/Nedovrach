@@ -1,3 +1,4 @@
+import {wireYearRecap,closeYearRecap} from './year-recap.js?v=1'
 import icons from './icons.js'
 const $=s=>document.querySelector(s), main=$('main')
 const icon=n=>`<svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${icons[n]}</svg>`
@@ -123,6 +124,7 @@ function profile(){
  ${telegram?action('profile','Профиль в боте')+action('app','Обновить роль через бота'):''}
  ${['admin','headman'].includes(role)?action('headman','Панель старосты'):''}
  ${role==='admin'?action('admin','Админ-панель'):''}
+ <div id="nvr-yearbook-entry" hidden></div>
  <footer>Выбор группы здесь меняет только расписание. Для изменения группы в боте откройте /profile.</footer>`
 }
 const motion=matchMedia('(prefers-reduced-motion: no-preference)')
@@ -488,6 +490,7 @@ function navigate(direction=1,scroll=window.scrollY){
  transition.ready.catch(error=>{if(error.name!=='AbortError')console.warn(error.name)})
 }
 function back(){
+ if(closeYearRecap())return
  if(help.open){backHelp();return}
  if(page!=='books'||!subject){go('home');return}
  query=''
@@ -500,6 +503,7 @@ function render(){
  top()
  main.innerHTML=(page==='home'?hero():'')+`<div class="grid">${['home','schedule'].includes(page)?schedule():'<section class="panel">'+panel()+'</section>'}${quick()}</div>`
  bindHero()
+ if(page==='profile')wireYearRecap(document.getElementById('nvr-yearbook-entry'),tg()?.initData)
  if($('[type=date]'))$('[type=date]').onchange=e=>{if(e.target.value){selected=e.target.value;navigate()}}
  if($('[type=search]'))$('[type=search]').oninput=e=>{query=e.target.value;$('#results').innerHTML=results()}
  if($('#homework'))$('#homework').onsubmit=e=>{
