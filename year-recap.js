@@ -32,12 +32,13 @@ function mark(){
 }
 function attachStyle(){if(!document.querySelector("link[data-nyr]")){const link=el("link");link.rel="stylesheet";link.href=root.href;link.dataset.nyr="";document.head.append(link)}}
 async function req(initData,probe,signal){
- const r=await fetch("/api/year-recap",{method:"POST",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",redirect:"error",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(probe?{initData,checkOnly:true}:{initData}),signal});
+ const r=await fetch("https://nedovrach.devs.surf/api/year-recap",{method:"POST",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",redirect:"error",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(probe?{initData,checkOnly:true}:{initData}),signal});
  if(!r.ok)throw Object.assign(new Error("recap-unavailable"),{status:r.status});
  return r.json();
 }
-export async function wireYearRecap(entry,initData){
- if(!entry||!initData||location.origin!=="https://nedovrach.devs.surf")return;
+const trustedPage=()=>location.origin==="https://nedovrach.devs.surf"||location.origin==="https://nedovrach.vercel.app"||(location.origin==="https://mag1ster343.github.io"&&/^\/Nedovrach(?:\/|$)/.test(location.pathname));
+export async function wireYearRecap(entry,initData,adminHint=false){
+ if(!entry||!initData||!trustedPage())return;
  // The client role is not an access decision. Never render the entry before server confirmation.
  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);
  try{
@@ -46,7 +47,14 @@ export async function wireYearRecap(entry,initData){
   const b=makeButton("","row action",()=>openYearRecap(initData,b,entry));
   b.append(el("span","","Итоги года"),el("span","","↗"));b.setAttribute("aria-haspopup","dialog");
   entry.replaceChildren(b);entry.hidden=false;
- }catch{/* If authorization is not confirmed, leave both UI and data hidden. */}
+ }catch(e){
+  // A cached UI hint can only expose a retry control; it never creates report access.
+  if(!entry.isConnected||e.status===403||!adminHint)return;
+  if(e.status===401){const msg=el("p","","Сеанс Telegram больше не подтверждён. Закройте приложение и откройте его через /app.");entry.replaceChildren(msg);entry.hidden=false;return}
+  const msg=el("p","","Не удалось проверить доступ к закрытому разделу.");
+  const retry=makeButton("Повторить проверку","row action",()=>{entry.hidden=true;entry.replaceChildren();wireYearRecap(entry,initData,true)});
+  entry.replaceChildren(msg,retry);entry.hidden=false;
+ }
  finally{clearTimeout(timer)}
 }
 let active;
