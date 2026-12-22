@@ -1,3 +1,4 @@
+import {wireYearRecap,closeYearRecap} from './year-recap.js?v=2'
 import icons from './icons.js'
 const $=s=>document.querySelector(s), main=$('main')
 const icon=n=>`<svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${icons[n]}</svg>`
@@ -63,13 +64,30 @@ function avatar(){
 document.addEventListener('error',event=>{
  if(event.target.matches?.('.portrait img'))event.target.remove()
 },true)
-let cardData,cardPending=false,cardFailed=false
+let cardData,cardPending=false,cardStatus=0
+const approvedOrigin=()=>location.origin==='https://nedovrach.devs.surf'||location.origin==='https://nedovrach.vercel.app'||(location.origin==='https://mag1ster343.github.io'&&/^\/Nedovrach(?:\/|$)/.test(location.pathname))
+const botProfileLink=()=>`<a href="https://t.me/${botName}" target="_blank" rel="noopener noreferrer" class="row action">Открыть бота в Telegram ${icon('ExternalLink')}</a>`
+function profileMessage(){
+ if(!telegram||keyboard)return '<p>Для личной карточки отправьте <b>/app</b> в личном чате с ботом и нажмите «Открыть Недоврач». Обычная ссылка и режим /quick показывают расписание без личной карточки.</p>'+botProfileLink()
+ if(!cardStatus)return ''
+ if(cardStatus===401)return '<p role="status">Сеанс Telegram истёк или не подтверждён. Закройте приложение и откройте его заново через /app.</p>'+botProfileLink()
+ if(cardStatus===404)return '<p role="status">В Telegram не нашлась персональная карточка. Подтвердите вход в личном чате с ботом: при запросе нажмите «Запустить», затем новую кнопку «NVR» под сообщением «Перезайдите в NEDOVRACH».</p>'+action('login_surf','Подтвердить вход в Telegram')
+ if(cardStatus===403)return '<p role="status">Подтвердить доступ к карточке не удалось. Откройте новую кнопку из /app.</p>'+botProfileLink()
+ return '<p role="status">Не удалось загрузить персональную карточку.</p><button type="button" class="row action" data-card-retry>Повторить загрузку</button>'
+}
+function compactCardHint(){
+ if(cardStatus===401)return 'Откройте новый сеанс через /app'
+ if(cardStatus===404)return 'Откройте свежую кнопку /app'
+ if(cardStatus===403)return 'Не подтверждено'
+ if(cardStatus)return 'Нет связи с карточкой'
+ return ''
+}
 function cardDetails(){
  const registered=cardData?.registered
  const dateValue=registered?new Date(registered.replace(' ','T')+'Z'):null
  const registration=dateValue&&Number.isFinite(+dateValue)
    ?dateValue.toLocaleDateString('ru-RU',{timeZone:'Europe/Saratov'}):'—'
- const hint=cardPending?'Загрузка…':cardFailed?'Повторите позже':keyboard?'Откройте NVR':
+ const hint=cardPending?'Загрузка…':compactCardHint()?compactCardHint():keyboard?'Откройте через /app':
    !telegram?'Только в Telegram':cardData?'Не указано':'Нет данных'
  const item=(label,value,wide='')=>`<span class="${wide}"><small>${label}</small><strong>${esc(value)}</strong></span>`
  return item('ФИО',cardData?.name||hint,'full')+
@@ -77,27 +95,28 @@ function cardDetails(){
    item('Вуз','СГМУ')+item('Дата регистрации',cardData?registration:hint,'double')
 }
 async function readCard(){
- if(!telegram||keyboard||cardData||cardPending)return
+ if(!telegram||keyboard||cardData||cardPending||!approvedOrigin()||!tg()?.initData)return
  cardPending=true
  const controller=new AbortController()
  const timer=setTimeout(()=>controller.abort(),9000)
  try{
    const response=await fetch('https://nedovrach.devs.surf/api/card',{
      method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',
-     referrerPolicy:'no-referrer',redirect:'error',signal:controller.signal,
+     referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',signal:controller.signal,
      body:JSON.stringify({initData:tg().initData})
    })
-   if(!response.ok)throw Error()
+   if(!response.ok)throw Object.assign(new Error('unavailable'),{status:response.status})
    const profile=await response.json()
    if(typeof profile.name!=='string'||typeof profile.registered!=='string')throw Error()
    cardData=profile
-   cardFailed=false
- }catch{cardFailed=true}
+   cardStatus=0
+ }catch(e){cardStatus=Number.isInteger(e?.status)?e.status:502}
  finally{
    clearTimeout(timer)
    cardPending=false
    const target=$('.card-info')
    if(target)target.innerHTML=cardDetails()
+   const note=$('#nvr-profile-note');if(note)note.innerHTML=profileMessage()
  }
 }
 function studentCard(){
@@ -113,7 +132,7 @@ function profile(){
  const name=[user?.first_name,user?.last_name].filter(Boolean).join(' ')
  return `${studentCard()}<div class="identity"><div><h2>${esc(name||'Профиль')}</h2>
  ${user?.username?'<p>@'+esc(user.username)+'</p>':''}</div></div>
- ${!telegram?'<p>Для входа откройте /app в Telegram.</p>':''}
+ <div id="nvr-profile-note">${profileMessage()}</div>
  <dl><dt>Статус</dt><dd>${roleNames[role]||(telegram?'Откройте /app':'Гость')}</dd>
  ${ownGroup?'<dt>Группа в боте</dt><dd>'+ownGroup+'</dd>':''}</dl>
  <dl>${user?.id?'<dt>Telegram ID</dt><dd>'+esc(user.id)+'</dd>':''}
@@ -123,6 +142,7 @@ function profile(){
  ${telegram?action('profile','Профиль в боте')+action('app','Обновить роль через бота'):''}
  ${['admin','headman'].includes(role)?action('headman','Панель старосты'):''}
  ${role==='admin'?action('admin','Админ-панель'):''}
+ <div id="nvr-yearbook-entry" hidden></div>
  <footer>Выбор группы здесь меняет только расписание. Для изменения группы в боте откройте /profile.</footer>`
 }
 const motion=matchMedia('(prefers-reduced-motion: no-preference)')
@@ -157,7 +177,15 @@ function applySeason(){
 }
 applySeason()
 motion.addEventListener?.('change',applySeason)
+function updateIce(){
+ const day=today()
+ const stage=day<'2026-12-22'||day>'2027-01-15'?0:Math.min(9,Math.max(1,Math.round((date(day)-date('2026-12-22'))/86400000)+1))
+ document.body.dataset.ice=String(stage)
+ document.body.style.setProperty('--ice-level',String(stage/9))
+}
+updateIce()
 function refreshSeason(){
+ updateIce()
  if(holiday!==holidayActive()){
    holiday=!holiday
    heroIndex=0
@@ -480,6 +508,7 @@ function navigate(direction=1,scroll=window.scrollY){
  transition.ready.catch(error=>{if(error.name!=='AbortError')console.warn(error.name)})
 }
 function back(){
+ if(closeYearRecap())return
  if(help.open){backHelp();return}
  if(page!=='books'||!subject){go('home');return}
  query=''
@@ -492,6 +521,7 @@ function render(){
  top()
  main.innerHTML=(page==='home'?hero():'')+`<div class="grid">${['home','schedule'].includes(page)?schedule():'<section class="panel">'+panel()+'</section>'}${quick()}</div>`
  bindHero()
+ if(page==='profile')wireYearRecap(document.getElementById('nvr-yearbook-entry'),tg()?.initData,role==='admin')
  if($('[type=date]'))$('[type=date]').onchange=e=>{if(e.target.value){selected=e.target.value;navigate()}}
  if($('[type=search]'))$('[type=search]').oninput=e=>{query=e.target.value;$('#results').innerHTML=results()}
  if($('#homework'))$('#homework').onsubmit=e=>{
@@ -515,6 +545,7 @@ function go(key){
 document.onclick=e=>{
  const b=e.target.closest('button');if(!b||!data)return
  const d=b.dataset
+ if(d.cardRetry!==undefined){readCard();return}
  if(d.flip!==undefined){
    const flipped=b.getAttribute('aria-pressed')!=='true'
    b.setAttribute('aria-pressed',String(flipped))
@@ -586,8 +617,20 @@ function rememberEntry(key,entry,cloud){
  try{localStorage.setItem(key,encoded)}catch{}
  if(cloud){try{cloud.setItem('nedovrach_entry_v2',encoded)}catch{}}
 }
+// Wait for the official Telegram bridge on Mini App launches. Never interpret a URL role,
+ // fragment or cached profile as authorization. Ordinary web visitors remain guests.
+async function telegramBridge(){
+ const launched=/(?:^|[&#?])tgWebApp(?:Data|Platform|Version)=/.test(location.hash)
+ const keyboardMode=params.get('mode')==='keyboard'
+ const ready=()=>{const a=tg();return a&&typeof a.ready==='function'&&typeof a.isVersionAtLeast==='function'&&(!!(a.initData&&a.initDataUnsafe?.user?.id)||(keyboardMode&&a.platform&&a.platform!=='unknown'))}
+ if(ready())return tg()
+ if(!launched&&!keyboardMode&&tg())return tg()
+ const deadline=performance.now()+(launched||keyboardMode?3500:180)
+ while(performance.now()<deadline){await new Promise(resolve=>setTimeout(resolve,45));if(ready())return tg();if(!launched&&!keyboardMode&&tg())break}
+ return tg()
+}
 async function connect(){
- const app=tg();if(!app)return false
+ const app=await telegramBridge();if(!app||typeof app.ready!=='function'||typeof app.isVersionAtLeast!=='function')return false
  app.expand()
  if(app.isVersionAtLeast('6.1'))app.BackButton.onClick(back)
  user=app.initDataUnsafe?.user

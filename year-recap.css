@@ -1,0 +1,90 @@
+/* Isolated yearbook: no global resets, external fonts or network assets. */
+dialog.nyr,dialog.nyr *{box-sizing:border-box}
+dialog.nyr{--nyr-paper:#f5f5ec;--nyr-ink:#122f29;--nyr-muted:#51635b;--nyr-rule:#c9d3c8;--nyr-dark:#132e27;position:fixed;inset:0;margin:auto;border:1px solid #697e71;border-radius:24px;width:min(890px,calc(100vw - 38px));height:min(890px,calc(100dvh - 40px));max-height:calc(100dvh - 40px);max-width:100vw;background:var(--nyr-paper);color:var(--nyr-ink);padding:0;overflow:hidden;font:400 16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:normal;text-align:left;box-shadow:0 35px 120px #051b18aa;color-scheme:light;isolation:isolate}
+dialog.nyr[open]{display:flex;flex-direction:column;animation:nyr-open .3s cubic-bezier(.2,.7,.3,1) both}
+dialog.nyr::backdrop{background:#071713bb}
+dialog.nyr :is(p,h1,h2,h3,ol){margin:0}
+dialog.nyr :is(b,strong,small,em,span,i){font-family:inherit;letter-spacing:inherit}
+dialog.nyr :is(button){appearance:none;min-width:0;min-height:0;margin:0;background:none;border:0;color:inherit;font:inherit;cursor:pointer;box-shadow:none}
+dialog.nyr button:focus-visible{outline:3px solid #bf5437;outline-offset:-3px}
+dialog.nyr .nyr-nav{position:relative;display:flex;align-items:center;justify-content:space-between;flex:0 0 auto;gap:12px;padding:7px clamp(18px,5vw,48px);color:#e9f1e9;background:var(--nyr-dark);border-bottom:1px solid #496455;z-index:1}
+dialog.nyr .nyr-brand{display:flex;align-items:center;gap:12px;font-size:11px;letter-spacing:.18em}
+dialog.nyr .nyr-brand b{color:#f0f5ef;font-size:11px;font-weight:760}
+dialog.nyr .nyr-cross{color:#aeebc9;font:25px/1 system-ui}
+dialog.nyr .nyr-navrule{height:13px;width:1px;background:#70877c}
+dialog.nyr .nyr-caption{font-size:12px;letter-spacing:.015em;color:#c4d6ca}
+dialog.nyr .nyr-close{border:1px solid #82958a;width:40px;height:40px;border-radius:50%;color:#eff8ef;display:grid;place-items:center;padding:0 0 4px;font-size:30px;line-height:1;font-weight:300;transition:background .15s ease}
+dialog.nyr .nyr-close:hover{background:#385345}
+dialog.nyr .nyr-close:focus-visible{outline-color:#cef1d9}
+dialog.nyr .nyr-scroll{min-height:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain;scrollbar-color:#73937f #f5f5ec;scrollbar-width:thin}
+dialog.nyr .nyr-content{position:relative;width:auto;max-width:none;margin:0;padding:0}
+dialog.nyr .nyr-hero{position:relative;display:grid;grid-template-columns:1.05fr 1fr;gap:0;overflow:hidden;min-height:330px;padding:clamp(25px,4vw,46px) clamp(20px,5vw,52px) 34px;background:#15352d;color:#ecf3e8;border:0;border-radius:0;box-shadow:none;isolation:isolate}
+dialog.nyr .nyr-hero-text{position:relative;z-index:1;align-self:center}
+dialog.nyr .nyr-coverline{display:flex;align-items:center;gap:9px;font:650 10px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.16em;color:#b0d2bd}
+dialog.nyr .nyr-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#beda97}
+dialog.nyr .nyr-hero h1{display:flex;flex-wrap:wrap;flex-direction:column;align-items:flex-start;gap:0;margin:19px 0 18px;font:500 clamp(68px,8.7vw,103px)/.83 Georgia,"Times New Roman",serif;letter-spacing:-.052em;max-width:none;color:#f1f4e5;word-break:normal;text-wrap:initial}
+dialog.nyr .nyr-hero h1 em{color:#b7d8ae;font:italic 400 1em/.95 Georgia,serif;letter-spacing:-.07em}
+dialog.nyr .nyr-range{color:#d0e0d4;font-size:14px;line-height:1.4;letter-spacing:0}
+dialog.nyr .nyr-art{position:relative;align-self:stretch;min-width:0}
+dialog.nyr .nyr-glyph{position:absolute;left:47%;top:48%;transform:translate(-50%,-50%);height:135%;width:auto;max-width:none;max-height:none;pointer-events:none;opacity:.93}
+dialog.nyr .nyr-edition{position:absolute;right:0;bottom:0;color:#d0e4ce;font:650 10px ui-monospace,Consolas,monospace;letter-spacing:.17em}
+dialog.nyr .nyr-provisional{padding:10px clamp(20px,5vw,52px);background:#e5e7cf;color:#48502c;font-size:13px;line-height:1.5;border-bottom:1px solid var(--nyr-rule)}
+dialog.nyr .nyr-numbers{display:flex;align-items:stretch;flex-wrap:nowrap;justify-content:flex-start;margin:0 clamp(20px,5vw,52px);border-bottom:1px solid var(--nyr-rule);padding:26px 0}
+dialog.nyr .nyr-number{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:0 clamp(10px,4vw,34px);border-left:1px solid var(--nyr-rule)}
+dialog.nyr .nyr-number:first-child{border-left:0;padding-left:0}
+dialog.nyr .nyr-number strong{font:570 clamp(23px,4.9vw,50px)/1.1 system-ui,sans-serif;color:var(--nyr-ink);font-variant-numeric:tabular-nums;letter-spacing:-.055em;overflow-wrap:anywhere}
+dialog.nyr .nyr-number span,dialog.nyr .nyr-help{color:var(--nyr-muted);font-size:14px;line-height:1.45}
+dialog.nyr .nyr-block{display:block;position:relative;margin:0 clamp(20px,5vw,52px);padding:36px 0 31px;border:0;border-radius:0;border-bottom:1px solid var(--nyr-rule);background:transparent;box-shadow:none}
+dialog.nyr .nyr-eyebrow{display:flex;align-items:center;gap:10px;color:var(--nyr-muted);font:650 10px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.16em}
+dialog.nyr .nyr-no{display:inline-grid;place-items:center;min-width:26px;height:21px;padding-left:1px;border:1px solid #9aae9e;border-radius:3px;color:#42694f}
+dialog.nyr .nyr-block h2{margin:12px 0 7px;color:var(--nyr-ink);font:500 clamp(29px,4vw,42px)/1.09 Georgia,"Times New Roman",serif;letter-spacing:-.035em}
+dialog.nyr .nyr-chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(4px,.8vw,10px);margin:22px 0 0;padding:0}
+dialog.nyr .nyr-bar{display:flex;flex-direction:column;align-items:stretch;position:relative;gap:5px;border-radius:4px;padding:0 2px 5px}
+dialog.nyr .nyr-bar:disabled{cursor:default;opacity:.52}
+dialog.nyr .nyr-rail{position:relative;display:block;border-bottom:1px solid #97b49f;background:linear-gradient(to top,#dfE9dc88,#dfE9dc22);height:91px;overflow:hidden;border-radius:3px 3px 0 0}
+dialog.nyr .nyr-bar:disabled .nyr-rail{background:repeating-linear-gradient(138deg,transparent 0 6px,#c7d1c6 6px 7px);opacity:.65}
+dialog.nyr .nyr-fill{position:absolute;left:5%;right:5%;bottom:0;min-height:0;display:block;border-radius:3px 3px 0 0;background:#9cbea6;transform-origin:center bottom;animation:nyr-raise .5s cubic-bezier(.22,.6,.3,1) both}
+dialog.nyr .nyr-bar[aria-pressed=true] .nyr-fill{background:#245b47}
+dialog.nyr .nyr-bar small{font-size:12px;line-height:20px;font-weight:550;color:var(--nyr-muted);text-align:center}
+dialog.nyr .nyr-bar[aria-pressed=true] small{color:#1b573f;text-decoration:underline;text-underline-offset:3px}
+dialog.nyr .nyr-choice{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding:9px 0;color:#3a5d49;font-size:14px;font-variant-numeric:tabular-nums}
+dialog.nyr .nyr-choice strong{color:#274630}
+dialog.nyr .nyr-subhead{font:680 15px/1.3 system-ui,sans-serif;margin:14px 0 10px;color:var(--nyr-ink)}
+dialog.nyr .nyr-tags{display:flex;flex-wrap:wrap;gap:7px}
+dialog.nyr .nyr-tag{display:inline-flex;align-items:center;gap:9px;border:1px solid #b3c7b4;border-radius:20px;padding:5px 11px;max-width:100%;color:#345346;background:#eef2e8;font-size:13px}
+dialog.nyr .nyr-tag b{font-weight:550;overflow-wrap:anywhere}
+dialog.nyr .nyr-tag small{color:#50715b;font-variant-numeric:tabular-nums}
+dialog.nyr .nyr-stories{list-style:none;margin:14px 0 0;padding:0}
+dialog.nyr .nyr-story{padding:17px 0;border-top:1px solid var(--nyr-rule)}
+dialog.nyr .nyr-storymeta{display:flex;align-items:center;flex-wrap:wrap;gap:12px;color:#456050;font-size:12px;font-weight:650}
+dialog.nyr .nyr-storymeta time{border-left:1px solid #9cae9d;padding-left:10px;font-weight:450}
+dialog.nyr .nyr-story h3{font:620 clamp(19px,2.5vw,24px)/1.25 system-ui,sans-serif;margin:5px 0;color:var(--nyr-ink);letter-spacing:-.02em;overflow-wrap:anywhere}
+dialog.nyr .nyr-story p{font:400 15px/1.52 system-ui,sans-serif;color:#3c5045;max-width:67ch;overflow-wrap:anywhere}
+dialog.nyr .nyr-mediagrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,168px),1fr));gap:1px;background:var(--nyr-rule);border:1px solid var(--nyr-rule);border-radius:12px;overflow:hidden;margin-top:18px}
+dialog.nyr .nyr-mediacell{display:flex;flex-direction:column;gap:4px;min-width:0;padding:15px;background:#eff2e8;color:var(--nyr-ink)}
+dialog.nyr .nyr-mediacell span{font-size:13px;font-weight:550;color:#486451}
+dialog.nyr .nyr-mediacell b{font:570 31px/1.1 system-ui,sans-serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+dialog.nyr .nyr-mediacell small{color:var(--nyr-muted);font-size:12px}
+dialog.nyr .nyr-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:20px clamp(20px,5vw,52px) 28px;font:600 10px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.06em;color:#55675b}
+dialog.nyr .nyr-foot span:last-child{font:400 12px/1.5 system-ui,sans-serif;letter-spacing:0}
+dialog.nyr .nyr-state{display:flex;align-items:flex-start;flex-direction:column;justify-content:center;min-height:270px;gap:12px;margin:0 auto;padding:36px clamp(20px,5vw,52px)}
+dialog.nyr .nyr-state h2{font:500 clamp(27px,5vw,42px)/1.1 Georgia,serif;color:var(--nyr-ink)}
+dialog.nyr .nyr-state p{font-size:15px;line-height:1.55;color:var(--nyr-muted)}
+dialog.nyr .nyr-kicker{font:620 10px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.12em;color:#4f6858}
+dialog.nyr .nyr-loader{height:22px;width:22px;border:2px solid #b4cbb8;border-top-color:#2e614c;border-radius:50%;animation:nyr-spin .9s linear infinite}
+dialog.nyr .nyr-retry{font-size:14px;font-weight:610;padding:10px 18px;border-radius:24px;background:#234e3e;color:#f5f7ee}
+@keyframes nyr-open{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes nyr-raise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes nyr-spin{to{transform:rotate(1turn)}}
+@media(max-width:600px){dialog.nyr{inset:0;border:0;border-radius:0;width:100vw;height:100dvh;max-height:100dvh}dialog.nyr .nyr-nav{padding:calc(7px + env(safe-area-inset-top,0px)) 17px 7px}dialog.nyr .nyr-hero{padding:25px 20px;min-height:225px;grid-template-columns:1.1fr .9fr}dialog.nyr .nyr-hero h1{font-size:74px}dialog.nyr .nyr-glyph{left:62%;height:104%}dialog.nyr .nyr-art{isolation:isolate}dialog.nyr .nyr-range{font-size:12px;white-space:nowrap}dialog.nyr .nyr-coverline{font-size:9px;gap:6px;white-space:nowrap}dialog.nyr .nyr-chart{gap:2px}dialog.nyr .nyr-bar{padding:0 1px 4px}dialog.nyr .nyr-bar small{font-size:10px}dialog.nyr .nyr-number{padding:0 10px}dialog.nyr .nyr-number span{font-size:12px}dialog.nyr .nyr-edition{font-size:8px}dialog.nyr .nyr-block{padding:26px 0}dialog.nyr .nyr-mediagrid{grid-template-columns:repeat(2,minmax(0,1fr))}dialog.nyr .nyr-mediacell{padding:11px}dialog.nyr .nyr-foot{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}}
+@media(max-width:350px){dialog.nyr .nyr-caption,dialog.nyr .nyr-navrule{display:none}dialog.nyr .nyr-hero h1{font-size:64px}dialog.nyr .nyr-bar small{font-size:9px}}
+@media(prefers-reduced-motion:reduce){dialog.nyr,dialog.nyr *,dialog.nyr *::before,dialog.nyr *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+dialog.nyr .nyr-gap{display:grid;gap:4px;padding:12px 14px;margin:14px 0 0;background:#e6ebdd;border-left:2px solid #809477;color:#435548;font-size:13px;line-height:1.45}dialog.nyr .nyr-gap b{font-size:13px;color:#284b37}dialog.nyr .nyr-bar small{display:block;text-align:center}
+dialog.nyr .nyr-hero h1 span,dialog.nyr .nyr-hero h1 em{white-space:nowrap;overflow-wrap:normal}
+dialog.nyr .nyr-jumps{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;margin:14px clamp(20px,5vw,52px) 0}
+dialog.nyr .nyr-jumps button{display:inline-flex;border:1px solid #bdcabc;border-radius:22px;padding:7px 12px;font:550 12px/1.5 system-ui,sans-serif;color:#294935;background:#eff2e9;transition:background .18s}
+dialog.nyr .nyr-jumps button:hover{background:#e0e9dc}
+dialog.nyr .nyr-story:first-child{border-top:0;background:#e7eddf;border-radius:12px;padding:19px 22px;margin:8px 0 18px;border-left:3px solid #7c9a79}
+dialog.nyr .nyr-block:focus:not(:focus-visible){outline:none}
+@media(max-width:600px){dialog.nyr .nyr-hero{grid-template-columns:1.12fr .88fr}dialog.nyr .nyr-hero h1{font-size:clamp(55px,15vw,76px)}dialog.nyr .nyr-story:first-child{padding:15px}}
+dialog.nyr p.nyr-method{margin:10px 0 0;font-size:12px;line-height:1.5;color:var(--nyr-muted);max-width:76ch}
