@@ -157,7 +157,15 @@ function applySeason(){
 }
 applySeason()
 motion.addEventListener?.('change',applySeason)
+function updateIce(){
+ const day=today()
+ const stage=day<'2026-12-22'||day>'2027-01-15'?0:Math.min(9,Math.max(1,Math.round((date(day)-date('2026-12-22'))/86400000)+1))
+ document.body.dataset.ice=String(stage)
+ document.body.style.setProperty('--ice-level',String(stage/9))
+}
+updateIce()
 function refreshSeason(){
+ updateIce()
  if(holiday!==holidayActive()){
    holiday=!holiday
    heroIndex=0

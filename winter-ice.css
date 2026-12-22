@@ -1,0 +1,60 @@
+/* Visual-only winter event. Calendar and all interaction remain unchanged.
+   The same Saratov day source as the schedule drives the nine stages. */
+body[data-ice]:not([data-ice="0"]){
+ --snow-height:calc(14px + var(--ice-level)*21px);
+ --snow-opacity:calc(.67 + var(--ice-level)*.3);
+}
+body[data-ice]:not([data-ice="0"]) .panel{
+ position:relative;isolation:isolate;
+}
+body[data-ice]:not([data-ice="0"]) .panel::before{
+ content:"";position:absolute;z-index:2;pointer-events:none;
+ inset:-9px -2px auto;height:var(--snow-height);border-radius:23px 23px 0 0;
+ background:url("snowdrift.svg?v=1") center top/100% 100% no-repeat;
+ opacity:var(--snow-opacity);filter:drop-shadow(0 3px 3px #102d4b60);
+}
+body[data-ice]:not([data-ice="0"]) .timetable{
+ border-color:rgba(194,235,255,calc(.25 + var(--ice-level)*.66));
+ background:linear-gradient(146deg,rgba(190,236,255,calc(.07 + var(--ice-level)*.19)),rgba(94,163,211,calc(.03 + var(--ice-level)*.14)) 48%,rgba(10,24,43,.90)),#0c2136;
+ box-shadow:var(--rim),inset 0 0 calc(12px + var(--ice-level)*57px) rgba(168,226,255,calc(.12 + var(--ice-level)*.3)),0 0 calc(6px + var(--ice-level)*18px) rgba(144,219,255,calc(var(--ice-level)*.35));
+}
+body[data-ice]:not([data-ice="0"]) .timetable::after{
+ content:"";position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;
+ background:linear-gradient(121deg,#c6f4ff30 0%,#bbecff0b 27%,transparent 49%,#d8f7ff18 72%,#a6e0ff51 100%),url("ice-crystals.svg?v=1") center/100% 100% no-repeat;
+ opacity:calc(.08 + var(--ice-level)*.68);
+ transition:opacity 1s ease;
+}
+body[data-ice]:not([data-ice="0"]) .timetable>*{position:relative;z-index:4}
+body[data-ice]:not([data-ice="0"]) .timetable .lesson{
+ background:linear-gradient(126deg,rgba(192,235,255,calc(.04 + var(--ice-level)*.22)),rgba(7,24,43,.85) 57%),#122c45;
+ border-top-color:rgba(213,248,255,calc(.15 + var(--ice-level)*.57));
+ box-shadow:var(--shine),inset 0 0 calc(3px + var(--ice-level)*12px) rgba(160,224,255,calc(var(--ice-level)*.35));
+}
+body[data-ice]:not([data-ice="0"]) .timetable .lesson::after{
+ content:"";position:absolute;pointer-events:none;inset:0;border-radius:inherit;
+ background:url("ice-crystals.svg?v=1") center/100% 100%;
+ opacity:calc(var(--ice-level)*.28);
+}
+body[data-ice]:not([data-ice="0"]) .timetable .lesson>*{position:relative;z-index:1}
+body[data-ice]:not([data-ice="0"]) .week button:not([aria-pressed=true]){
+ border-color:rgba(210,244,255,calc(.15 + var(--ice-level)*.48));
+ background:linear-gradient(150deg,rgba(172,227,255,calc(.05 + var(--ice-level)*.24)),#10263d85);
+}
+body[data-ice="9"] .timetable{box-shadow:var(--rim),inset 0 0 42px #b5eaff6b,0 0 28px #83d5ff55}
+body[data-ice="9"] .timetable::after{opacity:.87}
+body[data-ice]:not([data-ice="0"]) aside.panel .row{
+ position:relative;
+}
+body[data-ice]:not([data-ice="0"]) aside.panel .row::after{
+ content:"";position:absolute;pointer-events:none;top:-4px;right:4%;width:34%;height:10px;
+ background:url("snowdrift.svg?v=1") center/100% 100%;opacity:calc(var(--ice-level)*.73);
+}
+@media(max-width:620px){
+ body[data-ice]:not([data-ice="0"]) .panel::before{height:calc(12px + var(--ice-level)*15px);top:-7px}
+ body[data-ice]:not([data-ice="0"]) .timetable::after{opacity:calc(.05 + var(--ice-level)*.58)}
+}
+@media(prefers-reduced-motion:reduce){.timetable::after{transition:none!important}}
+@media(prefers-reduced-transparency:reduce){
+ body[data-ice]:not([data-ice="0"]) .timetable{background:#142e47}
+ body[data-ice]:not([data-ice="0"]) .timetable::after{opacity:.26}
+}
