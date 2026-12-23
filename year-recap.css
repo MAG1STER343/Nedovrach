@@ -75,3 +75,48 @@ dialog.nyr .ws-episode-more{margin-top:8px}dialog.nyr .ws-episode-more summary{f
 @keyframes ws-ink{from{transform:translateY(7px) rotate(-1deg);opacity:0}to{transform:none;opacity:1}}
 @media(max-width:720px){dialog.nyr .ws-deck[data-theme=paper] .ws-page{width:100%;padding-top:21px;padding-bottom:15px}dialog.nyr .ws-deck[data-theme=paper] .ws-body{margin-top:10px}dialog.nyr .ws-card-body{grid-template-columns:minmax(80px,.75fr) minmax(0,1fr);align-items:center;gap:12px}dialog.nyr .ws-card-body h3{font-size:clamp(18px,5vw,26px)}dialog.nyr .ws-card-body p{font-size:13px;line-height:1.4}dialog.nyr .ws-episode-art{border-radius:10px}}
 @media(max-width:400px) and (min-height:740px){dialog.nyr .ws-card-body{display:flex;flex-direction:column;align-items:stretch}dialog.nyr .ws-episode-art{aspect-ratio:1.75}dialog.nyr .ws-episode-art img{object-position:50% 42%}}
+
+/* NVR • liquid optics. All moving surfaces are decorative, local and pointer-transparent. */
+dialog.nyr .ws-deck{--liquid-1:#b5edfd;--liquid-2:#5b66df;--liquid-3:#ffaace;--glass-tint:color-mix(in srgb,var(--bg) 70%,transparent);--glass-edge:color-mix(in srgb,var(--ink) 32%,#fff5);--glass-spark:color-mix(in srgb,white 82%,transparent);--glass-shadow:color-mix(in srgb,var(--ink) 13%,transparent)}
+dialog.nyr .ws-deck[data-theme=jade]{--bg:#181b42;--ink:#fffcf6;--accent:#e0f9a0;--faint:#70769c;--hint:#d8e5f1;--glass-tint:#1e244f9c;--glass-edge:#d6e5ff55;--glass-spark:#f4faff99;--glass-shadow:#11142d42;background:var(--bg)}
+dialog.nyr .ws-deck:is([data-theme=sun],[data-theme=flame],[data-theme=oxide]){--liquid-1:#ffe6ad;--liquid-2:#f49e62;--liquid-3:#b36b94}
+dialog.nyr .ws-deck:is([data-theme=lilac],[data-theme=rose],[data-theme=paper]){--liquid-1:#ffe5cb;--liquid-2:#a593d5;--liquid-3:#f5aece}
+dialog.nyr .ws-deck:is([data-theme=sky],[data-theme=ice],[data-theme=night],[data-theme=carbon]){--liquid-1:#caf5e4;--liquid-2:#669cbd;--liquid-3:#c2b1f4}
+dialog.nyr .ws-glass-field,dialog.nyr .ws-glass-sweep{position:absolute;inset:0;pointer-events:none;user-select:none;overflow:hidden}
+dialog.nyr .ws-glass-field{z-index:0;contain:paint;background:radial-gradient(ellipse at 86% 28%,color-mix(in srgb,var(--liquid-1) 23%,transparent),transparent 40%),radial-gradient(ellipse at 6% 96%,color-mix(in srgb,var(--liquid-3) 26%,transparent),transparent 57%);}
+dialog.nyr .ws-glass-light{position:absolute;inset:-9%;background:radial-gradient(ellipse at 41% 41%,color-mix(in srgb,var(--liquid-2) 28%,transparent),transparent 44%),radial-gradient(ellipse at 77% 79%,color-mix(in srgb,var(--liquid-3) 29%,transparent),transparent 41%);animation:nvr-aurora 15s ease-in-out infinite alternate}
+dialog.nyr .ws-glass-lens{position:absolute;right:7%;top:20%;width:min(35vw,470px);aspect-ratio:1.04;display:grid;place-items:center;isolation:isolate;border-radius:49% 54% 46% 52% / 56% 44% 57% 47%;border:1px solid #fff9;background:radial-gradient(ellipse at 35% 20%,#fff9,transparent 30%),radial-gradient(ellipse at 77% 81%,color-mix(in srgb,var(--liquid-1) 70%,transparent),transparent 28%),linear-gradient(137deg,#ffffff34 12%,color-mix(in srgb,var(--liquid-3) 41%,transparent) 34%,#ffffff12 48%,color-mix(in srgb,var(--liquid-2) 57%,transparent) 66%,#ffffff99 92%);box-shadow:inset 4px 5px 9px #ffffffe0,inset -6px -9px 16px #effaff88,inset 14px -10px 24px #d5faff77,inset -20px 24px 37px color-mix(in srgb,var(--liquid-2) 48%,transparent),0 25px 42px -18px #13142b40;animation:nvr-lens 13s ease-in-out infinite alternate;opacity:.72}
+dialog.nyr .ws-glass-lens::before,dialog.nyr .ws-glass-lens::after,dialog.nyr .ws-glass-ribbon{content:"";position:absolute;pointer-events:none}
+dialog.nyr .ws-glass-lens::before{inset:2% 3% 3% 2%;border-radius:inherit;border:1px solid #ffffffe0;box-shadow:inset -2px -1px 5px #bbd5ffb3;transform:rotate(-8deg)}
+dialog.nyr .ws-glass-lens::after{inset:9% 12% 64% 13%;border-radius:50%;border-top:4px solid #fff9;transform:rotate(-28deg);opacity:.85}
+dialog.nyr .ws-glass-ribbon{inset:16% -2% 21% -2%;border-radius:50%;border-bottom:5px solid #e8f9ff88;transform:rotate(-39deg);box-shadow:0 10px 10px -11px #fff}
+dialog.nyr .ws-glass-emblem{width:39%;height:51%;object-fit:contain;display:block;position:relative;opacity:.88;transform:rotate(5deg);filter:drop-shadow(0 1px 0 #fff8) drop-shadow(0 5px 7px #26314f3a)}
+dialog.nyr .ws-deck[data-frame=bookend] .ws-glass-lens{opacity:1;right:7%;top:17%;width:min(40vw,590px)}dialog.nyr .ws-deck[data-frame=bookend] .ws-art{display:none}
+dialog.nyr .ws-deck[data-frame=player] .ws-glass-lens{opacity:.42}
+dialog.nyr .ws-stage{z-index:1;isolation:isolate}dialog.nyr .ws-deck:not([data-frame=bookend]) .ws-art{opacity:.19}
+dialog.nyr .ws-head,dialog.nyr .ws-foot,dialog.nyr .ws-progress{z-index:4}
+dialog.nyr .ws-brand{display:flex;align-items:center;gap:8px}dialog.nyr .ws-brand-mark{width:18px;height:22px;object-fit:contain}
+dialog.nyr .ws-glass-sweep{z-index:3;inset:-2% -10%;opacity:0;background:linear-gradient(90deg,transparent 12%,var(--glass-prev,var(--bg)) 32%,color-mix(in srgb,var(--liquid-1) 63%,transparent) 47%,#fff8 53%,transparent 77%);transform:translate3d(-112%,0,0)}
+dialog.nyr .ws-glass-sheet{position:relative;isolation:isolate;width:100%;min-width:0;padding:clamp(20px,3.2vw,52px);border:1px solid var(--glass-edge);border-radius:clamp(25px,3vw,42px);background:linear-gradient(139deg,color-mix(in srgb,white 23%,transparent),transparent 37%,transparent 55%,color-mix(in srgb,var(--liquid-1) 17%,transparent)),var(--glass-tint);box-shadow:inset 1px 1px 0 var(--glass-spark),inset -1px -2px 0 #ffffff31,0 12px 30px -19px var(--glass-shadow)}
+dialog.nyr .ws-glass-sheet::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(108deg,transparent 12%,#ffffff10 26%,transparent 46%);z-index:-1}
+@supports (backdrop-filter:blur(8px)){@media(min-width:721px) and (hover:hover){dialog.nyr .ws-deck:not([data-frame=player]) .ws-glass-sheet{backdrop-filter:blur(8px) saturate(1.09)}}}
+dialog.nyr .ws-deck[data-theme=paper] .ws-anecdote,dialog.nyr .ws-person,dialog.nyr .ws-deck button.ws-prev,dialog.nyr button.ws-square,dialog.nyr .ws-media button.ws-pill:not([aria-pressed=true]),dialog.nyr .ws-chart-rail{background-color:color-mix(in srgb,var(--bg) 49%,transparent);border-color:var(--glass-edge);box-shadow:inset 0 1px 0 #fff5}
+dialog.nyr .ws-pairs>div{border:1px solid var(--glass-edge);background:linear-gradient(137deg,#ffffff29,transparent);padding:10px 14px;border-radius:16px;box-shadow:inset 1px 1px #ffffff57}
+dialog.nyr .ws-person{background:linear-gradient(137deg,#ffffff49,#ffffff08)}dialog.nyr .ws-date{background:#ffffff0d;box-shadow:inset 0 1px 0 #ffffff30}
+dialog.nyr .ws-page{animation:nvr-reveal .47s cubic-bezier(.18,.7,.25,1) both}dialog.nyr .ws-deck[data-direction=back] .ws-page{animation-name:nvr-rewind}
+dialog.nyr .ws-deck[data-rest=true] :is(.ws-glass-light,.ws-glass-lens,.ws-art-svg){animation-play-state:paused!important}
+@keyframes nvr-aurora{0%{transform:translate3d(-1.5%,.5%,0) scale(1.01)}100%{transform:translate3d(2%,-1.7%,0) scale(1.055)}}
+@keyframes nvr-lens{from{transform:translate3d(0,0,0) rotate(-5deg)}to{transform:translate3d(-2%,2.5%,0) rotate(4deg)}}
+@keyframes nvr-reveal{from{opacity:0;transform:translate3d(22px,6px,0) scale(.988)}to{opacity:1;transform:none}}
+@keyframes nvr-rewind{from{opacity:0;transform:translate3d(-22px,4px,0) scale(.988)}to{opacity:1;transform:none}}
+@media(min-width:721px){dialog.nyr .ws-page{width:min(62%,830px)}dialog.nyr .ws-deck[data-theme=paper] .ws-page{width:min(70%,885px)}dialog.nyr .ws-page h2.ws-title{font-size:clamp(44px,5.5vw,89px)}}
+@media(max-width:720px){dialog.nyr .ws-glass-lens{right:-9%;top:10%;width:60vw;opacity:.49}dialog.nyr .ws-deck[data-frame=bookend] .ws-glass-lens{right:13%;top:11%;width:min(61vw,35vh,350px);opacity:1}
+dialog.nyr .ws-deck[data-theme=jade] .ws-page{padding-bottom:clamp(19px,4vh,58px)}dialog.nyr .ws-glass-sheet{padding:clamp(15px,4vw,27px);border-radius:27px}dialog.nyr .ws-page{padding:clamp(12px,3.2vh,28px) 1px}
+dialog.nyr .ws-page h2.ws-title{font-size:clamp(34px,8.9vw,66px);max-width:100%}dialog.nyr .ws-deck[data-theme=jade] .ws-title{font-size:clamp(40px,10.2vw,70px)}dialog.nyr .ws-pairs{gap:7px}dialog.nyr .ws-pairs>div{padding:6px 10px}
+dialog.nyr .ws-people{gap:5px}dialog.nyr .ws-person{gap:5px;padding:4px 6px}dialog.nyr .ws-avatar{flex-basis:26px;height:26px}
+dialog.nyr .ws-deck[data-frame=player] .ws-glass-lens{opacity:.17}dialog.nyr .ws-glass-field{contain:strict}}
+@media(max-height:630px){dialog.nyr .ws-page{padding:10px 1px}dialog.nyr .ws-glass-sheet{padding:14px 15px}dialog.nyr .ws-deck[data-frame=bookend] .ws-glass-lens{top:12%;width:min(30vh,38vw)}}
+@media(prefers-reduced-motion:reduce){dialog.nyr .ws-glass-sweep{display:none!important}dialog.nyr .ws-deck .ws-glass-field *,dialog.nyr .ws-deck .ws-page{animation:none!important;transition:none!important}}
+@media(forced-colors:active){dialog.nyr .ws-glass-field,dialog.nyr .ws-glass-sweep{display:none}dialog.nyr .ws-glass-sheet{background:Canvas;border:1px solid CanvasText}}
+
+dialog.nyr .ws-manual-icon{flex:0 0 70px;overflow:hidden}dialog.nyr .ws-manual-icon i{width:3px!important;min-width:3px!important;flex:0 0 3px;max-width:3px}

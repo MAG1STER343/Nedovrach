@@ -95,14 +95,30 @@ export function mountStory(dialog,content,data,onClose){
  const bank=makeMediaBank(data.mediaMoments),sc=build(data,bank);let celebrated=false,at=0,destroyed=false,raf=0,down=null,skipClickUntil=0;
  const reduced=matchMedia("(prefers-reduced-motion: reduce)"),deck=E("div","ws-deck"),head=E("div","ws-head"),progress=E("div","ws-progress");progress.setAttribute("aria-label","Главы выпуска");progress.setAttribute("role","group");
  const brand=E("span","ws-brand","NVR  /  ЧАТ НА ПОВТОРЕ"),position=E("span","ws-position"),scene=E("div","ws-stage"),foot=E("div","ws-foot"),help=E("span","ws-gesture","Листайте ← →"),close=B("×","ws-close",onClose),prev=B("← Назад","ws-prev",()=>go(at-1)),next=B("Дальше →","ws-next",()=>at<sc.length-1?go(at+1):go(0));
- close.setAttribute("aria-label","Закрыть итоги года");prev.setAttribute("aria-label","Предыдущая глава");next.setAttribute("aria-label","Следующая глава");const nav=E("div","ws-footnav");nav.append(prev,next);head.append(brand,position,close);foot.append(help,nav);deck.append(progress,head,scene,foot);content.replaceChildren(deck);dialog.classList.add("ws-live");
+ // The decorative layer never receives a copy of the report, media or currently rendered DOM.
+ const field=E("div","ws-glass-field"),light=E("i","ws-glass-light"),lens=E("div","ws-glass-lens"),emblem=E("img","ws-glass-emblem"),ribbon=E("i","ws-glass-ribbon"),sweep=E("div","ws-glass-sweep"),mark=E("img","ws-brand-mark");
+ const logoURL=new URL("./logo.svg",import.meta.url).href;emblem.src=logoURL;emblem.alt="";mark.alt="";mark.src=logoURL;mark.decoding="async";emblem.decoding="async";emblem.draggable=false;mark.draggable=false;brand.prepend(mark);
+ field.setAttribute("aria-hidden","true");sweep.setAttribute("aria-hidden","true");lens.append(ribbon,emblem);field.append(light,lens);
+ let sweepAnim=null;const stopSweep=()=>{sweepAnim?.cancel();sweepAnim=null};
+ function sweepTo(right,oldColor){stopSweep();if(!right||reduced.matches||document.hidden||typeof sweep.animate!=="function")return;
+  sweep.style.setProperty("--glass-prev",oldColor||"transparent");
+  const sign=right==="forward"?1:-1;sweepAnim=sweep.animate([
+   {transform:"translate3d("+(-sign*112)+"%,0,0) skewX("+(-sign*9)+"deg)",opacity:0},
+   {offset:.33,opacity:.37},{offset:.62,opacity:.22},
+   {transform:"translate3d("+(sign*112)+"%,0,0) skewX("+(-sign*9)+"deg)",opacity:0}
+  ],{duration:540,easing:"cubic-bezier(.30,.02,.28,1)",fill:"none"});
+ }
+ const quiet=()=>{const player=dialog.querySelector(".ws-local-player");deck.dataset.rest=(document.hidden||Boolean(player&&!player.paused&&!player.ended))?"true":"false";if(reduced.matches||document.hidden)stopSweep()};
+ const mediaQuiet=e=>{if(e.type==="click"||e.type==="change"){if(e.target?.closest?.(".ws-media"))requestAnimationFrame(()=>{if(!destroyed)quiet()})}else queueMicrotask(()=>{if(!destroyed)quiet()})};for(const ev of ["play","pause","ended","emptied","click","change"])dialog.addEventListener(ev,mediaQuiet,true);document.addEventListener("visibilitychange",quiet);reduced.addEventListener?.("change",quiet);
+ close.setAttribute("aria-label","Закрыть итоги года");prev.setAttribute("aria-label","Предыдущая глава");next.setAttribute("aria-label","Следующая глава");const nav=E("div","ws-footnav");nav.append(prev,next);head.append(brand,position,close);foot.append(help,nav);deck.append(field,progress,head,scene,foot,sweep);content.replaceChildren(deck);dialog.classList.add("ws-live");
  const dots=sc.map((s,i)=>{const b=B("","ws-seg",()=>go(i));b.setAttribute("aria-label","Глава "+(i+1)+": "+s.title);progress.append(b);return b});
  function go(i){
-  if(destroyed||i<0||i>=sc.length)return;cancelAnimationFrame(raf);bank.leave();const prevAt=at;at=i;const s=sc[i];
+  if(destroyed||i<0||i>=sc.length)return;cancelAnimationFrame(raf);const previous=scene.childElementCount?getComputedStyle(deck).getPropertyValue("--bg").trim():"";bank.leave();deck.dataset.rest=document.hidden?"true":"false";const prevAt=at;at=i;const s=sc[i];
   deck.dataset.theme=s.palette;deck.dataset.motif=s.art;deck.dataset.direction=i<prevAt?"back":"forward";const bk=E("div","ws-art");bk.setAttribute("aria-hidden","true");bk.append(art(s.art));
   const page=E("section","ws-page");page.tabIndex=-1;page.setAttribute("aria-label","Глава "+(i+1)+". "+s.title);const tag=E("div","ws-eyeline");tag.append(E("span","ws-dot"),E("span","",s.tag));
   const heading=E("h2","ws-title",s.title);const lead=E("p","ws-lead",s.lead),body=E("div","ws-body");
-  if(s.body)s.body(body);page.append(tag,heading);if(s.lead)page.append(lead);page.append(body);scene.replaceChildren(bk,page);scene.scrollTop=0;
+  if(s.body)s.body(body);const sheet=E("div","ws-glass-sheet");sheet.append(tag,heading);if(s.lead)sheet.append(lead);sheet.append(body);page.append(sheet);scene.replaceChildren(bk,page);scene.scrollTop=0;
+  deck.dataset.frame=i===0||i===sc.length-1?"bookend":s.palette==="ice"||s.palette==="flame"?"player":"story";sweepTo(previous&&i!==prevAt?deck.dataset.direction:"",previous);
   dots.forEach((b,j)=>{b.dataset.state=j===i?"here":j<i?"past":"future";if(j===i)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current")});
   position.textContent=String(i+1).padStart(2,"0")+" / "+String(sc.length).padStart(2,"0");prev.disabled=i===0;next.textContent=i===sc.length-1?"Сначала ↺":"Дальше →";next.setAttribute("aria-label",i===sc.length-1?"Сначала":"Следующая глава");
   if(i!==prevAt)page.focus({preventScroll:true});
@@ -124,5 +140,5 @@ export function mountStory(dialog,content,data,onClose){
  function end(e){if(!down||down[0]!==e.pointerId)return;const dx=e.clientX-down[1],dy=e.clientY-down[2];down=null;if(Math.abs(dx)>44&&Math.abs(dx)>Math.abs(dy)*1.35){skipClickUntil=performance.now()+450;go(at+(dx<0?1:-1))}}
  function tap(e){if(performance.now()<skipClickUntil||e.detail===0||interactive(e.target)||String(window.getSelection()||""))return;const r=scene.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;if(x<.2)go(at-1);else if(x>.8)go(at+1)}
  const reset=()=>{down=null};dialog.addEventListener("keydown",key);scene.addEventListener("pointerdown",start);scene.addEventListener("pointerup",end);scene.addEventListener("pointercancel",reset);scene.addEventListener("click",tap);go(0);close.focus({preventScroll:true});
- return ()=>{destroyed=true;cancelAnimationFrame(raf);bank.destroy();dialog.removeEventListener("keydown",key);scene.removeEventListener("pointerdown",start);scene.removeEventListener("pointerup",end);scene.removeEventListener("pointercancel",reset);scene.removeEventListener("click",tap);content.replaceChildren();dialog.classList.remove("ws-live")};
+ return ()=>{destroyed=true;stopSweep();document.removeEventListener("visibilitychange",quiet);reduced.removeEventListener?.("change",quiet);for(const ev of ["play","pause","ended","emptied","click","change"])dialog.removeEventListener(ev,mediaQuiet,true);cancelAnimationFrame(raf);bank.destroy();dialog.removeEventListener("keydown",key);scene.removeEventListener("pointerdown",start);scene.removeEventListener("pointerup",end);scene.removeEventListener("pointercancel",reset);scene.removeEventListener("click",tap);content.replaceChildren();dialog.classList.remove("ws-live")};
 }
