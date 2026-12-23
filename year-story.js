@@ -98,7 +98,7 @@ export function mountStory(dialog,content,data,onClose){
  // The decorative layer never receives a copy of the report, media or currently rendered DOM.
  const field=E("div","ws-glass-field"),light=E("i","ws-glass-light"),lens=E("div","ws-glass-lens"),emblem=E("img","ws-glass-emblem"),ribbon=E("i","ws-glass-ribbon"),sweep=E("div","ws-glass-sweep"),mark=E("img","ws-brand-mark");
  const logoURL=new URL("./logo.svg",import.meta.url).href;emblem.src=logoURL;emblem.alt="";mark.alt="";mark.src=logoURL;mark.decoding="async";emblem.decoding="async";emblem.draggable=false;mark.draggable=false;brand.prepend(mark);
- field.setAttribute("aria-hidden","true");sweep.setAttribute("aria-hidden","true");lens.append(ribbon,emblem);field.append(light,lens);
+ field.setAttribute("aria-hidden","true");sweep.setAttribute("aria-hidden","true");const coin=E("div","ws-metal"),facet=E("span","ws-metal-face"),reflection=E("i","ws-metal-glint");facet.append(reflection);coin.append(emblem,facet);lens.append(ribbon,coin);field.append(light,lens);
  let sweepAnim=null;const stopSweep=()=>{sweepAnim?.cancel();sweepAnim=null};
  function sweepTo(right,oldColor){stopSweep();if(!right||reduced.matches||document.hidden||typeof sweep.animate!=="function")return;
   sweep.style.setProperty("--glass-prev",oldColor||"transparent");
@@ -116,21 +116,42 @@ export function mountStory(dialog,content,data,onClose){
   if(destroyed||i<0||i>=sc.length)return;cancelAnimationFrame(raf);const previous=scene.childElementCount?getComputedStyle(deck).getPropertyValue("--bg").trim():"";bank.leave();deck.dataset.rest=document.hidden?"true":"false";const prevAt=at;at=i;const s=sc[i];
   deck.dataset.theme=s.palette;deck.dataset.motif=s.art;deck.dataset.direction=i<prevAt?"back":"forward";const bk=E("div","ws-art");bk.setAttribute("aria-hidden","true");bk.append(art(s.art));
   const page=E("section","ws-page");page.tabIndex=-1;page.setAttribute("aria-label","Глава "+(i+1)+". "+s.title);const tag=E("div","ws-eyeline");tag.append(E("span","ws-dot"),E("span","",s.tag));
-  const heading=E("h2","ws-title",s.title);const lead=E("p","ws-lead",s.lead),body=E("div","ws-body");
-  if(s.body)s.body(body);const sheet=E("div","ws-glass-sheet");sheet.append(tag,heading);if(s.lead)sheet.append(lead);sheet.append(body);page.append(sheet);scene.replaceChildren(bk,page);scene.scrollTop=0;
+  const heading=E("h2","ws-title",s.title);const special=s.tag.startsWith("01 /");
+  if(special){heading.replaceChildren(E("span","ws-word-one","Слово"),document.createTextNode(" "),E("span","ws-word-two","за слово."));heading.setAttribute("aria-label",s.title)}const lead=E("p","ws-lead",s.lead),body=E("div","ws-body");
+  if(s.body)s.body(body);let beatsUI=[],stops=[];
+  if(special&&N(data.totals.messages)){const count=data.totals.messages;stops=[0,...[500,1200,2500].filter(n=>n<count),count];
+    const cues=E("div","ws-cues");cues.setAttribute("aria-hidden","true");beatsUI=stops.slice(1).map((mark,j)=>{const tick=E("span","ws-cue");tick.append(E("i",""),E("b","",num(mark)));if(reduced.matches)tick.dataset.on="yes";cues.append(tick);return tick});
+    if(String(count).length>5)page.classList.add("ws-counter-wide");body.append(cues)}
+  const sheet=E("div","ws-glass-sheet");sheet.append(tag,heading);if(s.lead)sheet.append(lead);sheet.append(body);page.append(sheet);scene.replaceChildren(bk,page);scene.scrollTop=0;
   deck.dataset.frame=i===0||i===sc.length-1?"bookend":s.palette==="ice"||s.palette==="flame"?"player":"story";sweepTo(previous&&i!==prevAt?deck.dataset.direction:"",previous);
   dots.forEach((b,j)=>{b.dataset.state=j===i?"here":j<i?"past":"future";if(j===i)b.setAttribute("aria-current","step");else b.removeAttribute("aria-current")});
   position.textContent=String(i+1).padStart(2,"0")+" / "+String(sc.length).padStart(2,"0");prev.disabled=i===0;next.textContent=i===sc.length-1?"Сначала ↺":"Дальше →";next.setAttribute("aria-label",i===sc.length-1?"Сначала":"Следующая глава");
   if(i!==prevAt)page.focus({preventScroll:true});
-  const numbers=Array.from(page.querySelectorAll("[data-count]")),special=s.tag.startsWith("01 /");if(special)page.classList.add("ws-counter-show");
+  const numbers=Array.from(page.querySelectorAll("[data-count]"));if(special)page.classList.add("ws-counter-show");
   if(!reduced.matches&&numbers.length){const start=performance.now();numbers.forEach(n=>{n.setAttribute("aria-label",n.textContent);n.textContent="0"});
-   const max=Number(numbers[0].dataset.count),stops=[0,...[500,1200,2500].filter(n=>n<max),max],segments=[];let beat=0;
-   for(let j=1;j<stops.length;j++){const roll=540+65*j;segments.push({a:stops[j-1],b:stops[j],from:beat,to:beat+roll});beat+=roll;if(j<stops.length-1){segments.push({a:stops[j],b:stops[j],from:beat,to:beat+330});beat+=330}}
-   function pose(frac,j,hold){const amp=hold?0:Math.sin(Math.PI*frac)**2;page.style.setProperty("--n-zoom",String(1+.042*amp));page.style.setProperty("--n-tilt",((j%4===0?-1:1)*2.1*amp).toFixed(3)+"deg")}
+   const max=Number(numbers[0].dataset.count),segments=[];let beat=0,paintedBeat=-1;
+   const figure=page.querySelector(".ws-figure"),wordOne=heading.querySelector(".ws-word-one"),wordTwo=heading.querySelector(".ws-word-two");
+   for(let j=1;j<stops.length;j++){const roll=600+84*j;segments.push({a:stops[j-1],b:stops[j],from:beat,to:beat+roll});beat+=roll;if(j<stops.length-1){segments.push({a:stops[j],b:stops[j],from:beat,to:beat+405});beat+=405}}
+   function pose(t,j,hold,final=false){
+    if(!special)return;
+    const finish=final||reduced.matches,idx=finish?beatsUI.length-1:Math.floor(j/2),step=Math.max(0,idx)+(hold||finish?1:t),stride=Math.min(1,step/Math.max(1,beatsUI.length));
+    const wave=hold||finish?0:Math.sin(Math.PI*t)**2,sign=idx%2===0?-1:1;
+    if(finish){for(const node of [wordOne,wordTwo,figure])if(node)node.style.removeProperty("transform");page.dataset.flying="false"}
+    else{
+      page.dataset.flying="true";
+      // At rest every landing is closer than the last. Small inter-beat overshoot stays inside the page.
+      const place=(node,z,y,tilt,twist)=>{if(node)node.style.transform="perspective(660px) translate3d(0,"+y.toFixed(2)+"px,"+z.toFixed(2)+"px) rotateY("+tilt.toFixed(2)+"deg) rotateZ("+twist.toFixed(2)+"deg)"};
+      const off=1-stride;place(wordOne,-118*off+22*wave,8*off-2*wave,-12*off+sign*2.15*wave,1.3*off+sign*.95*wave);
+      place(wordTwo,-157*off+30*wave,12*off-2.5*wave,10*off-sign*2.8*wave,-2.15*off-sign*.7*wave);
+      place(figure,-188*off+42*wave,13*off-2*wave,-10*off+sign*1.5*wave,.9*off+sign*1.1*wave);
+    }
+    const landed=finish?beatsUI.length:(hold?idx+1:idx);
+    if(landed!==paintedBeat){beatsUI.forEach((v,k)=>v.dataset.on=k<landed?"yes":"no");paintedBeat=landed}
+   }
    function burst(){if(celebrated||!max)return;celebrated=true;const fx=E("div","ws-confetti");fx.setAttribute("aria-hidden","true");for(let j=0;j<16;j++){const chip=E("i","");const ang=(195+j*9)*Math.PI/180;chip.style.setProperty("--dx",Math.round(Math.cos(ang)*(46+(j*23)%84))+"px");chip.style.setProperty("--dy",Math.round(Math.sin(ang)*(54+(j*29)%72))+"px");chip.style.setProperty("--rot",(j*47%290-145)+"deg");chip.style.setProperty("--delay",(j%4)*26+"ms");fx.append(chip)}page.querySelector(".ws-figure")?.append(fx);fx.lastChild?.addEventListener("animationend",()=>fx.remove(),{once:true})}
-   const paint=now=>{if(destroyed||!page.isConnected)return;const elapsed=now-start;if(reduced.matches){for(const n of numbers)n.textContent=num(Number(n.dataset.count));if(special)pose(0,0,true);return}
+   const paint=now=>{if(destroyed||!page.isConnected)return;const elapsed=now-start;if(reduced.matches){for(const n of numbers)n.textContent=num(Number(n.dataset.count));if(special)pose(0,0,true,true);return}
     if(!special){const t=Math.min(1,elapsed/700);for(const n of numbers)n.textContent=num(Math.round(Number(n.dataset.count)*(1-(1-t)**3)));if(t<1)raf=requestAnimationFrame(paint);return}
-    if(elapsed>=beat){numbers[0].textContent=num(max);pose(0,0,true);burst();return}const j=segments.findIndex(q=>elapsed<q.to),seg=segments[j];const t=Math.min(1,Math.max(0,(elapsed-seg.from)/(seg.to-seg.from))),ease=t*t*(3-2*t);const value=seg.a===seg.b?seg.b:Math.round(seg.a+(seg.b-seg.a)*ease);if(numbers[0].textContent!==num(value))numbers[0].textContent=num(value);pose(t,j,seg.a===seg.b);raf=requestAnimationFrame(paint)
+    if(elapsed>=beat){numbers[0].textContent=num(max);pose(0,0,true,true);burst();return}const j=segments.findIndex(q=>elapsed<q.to),seg=segments[j];const t=Math.min(1,Math.max(0,(elapsed-seg.from)/(seg.to-seg.from))),ease=t*t*(3-2*t);const value=seg.a===seg.b?seg.b:Math.round(seg.a+(seg.b-seg.a)*ease);if(numbers[0].textContent!==num(value))numbers[0].textContent=num(value);pose(t,j,seg.a===seg.b);raf=requestAnimationFrame(paint)
    };raf=requestAnimationFrame(paint)}
 
  }
