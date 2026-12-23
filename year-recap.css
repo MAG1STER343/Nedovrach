@@ -182,3 +182,138 @@ dialog.nyr .ws-counter-show[data-flying=true] :is(.ws-word-one,.ws-word-two,.ws-
 @media(max-height:570px){dialog.nyr .ws-counter-show .ws-glass-sheet{padding:16px 21px}dialog.nyr .ws-counter-show h2.ws-title{font-size:clamp(39px,8.8vh,53px);margin:10px 0 7px}dialog.nyr .ws-counter-show .ws-body{margin-top:10px}dialog.nyr .ws-cues{margin-top:13px}dialog.nyr .ws-counter-show .ws-figure .ws-metric{font-size:clamp(42px,11vh,65px)}}
 @media(prefers-reduced-motion:reduce){dialog.nyr .ws-metal,dialog.nyr .ws-metal-glint,dialog.nyr .ws-counter-show :is(.ws-word-one,.ws-word-two,.ws-figure){animation:none!important;transform:none!important}dialog.nyr .ws-cue i{transition:none!important}}
 @media(forced-colors:active){dialog.nyr .ws-counter-show :is(.ws-word-one,.ws-word-two,.ws-metric,.ws-unit,.ws-eyeline,.ws-cue,.ws-cue b,.ws-lead){color:CanvasText;text-shadow:none}dialog.nyr .ws-cue i{background:CanvasText}}
+
+/* Scene lens: a single transient card surface. Real text and media are never cloned. */
+dialog.nyr .ws-deck{--grid-pad:clamp(14px,4.5vw,72px);grid-template-rows:24px 46px minmax(0,1fr) 36px}
+dialog.nyr .ws-foot{justify-content:center;border-top:0;padding:0;gap:7px;pointer-events:none}
+dialog.nyr .ws-gesture{display:inline-flex!important;align-items:center;gap:10px;font:550 10px/1.1 system-ui,sans-serif;letter-spacing:.035em;text-align:center;color:var(--hint);opacity:.85}
+dialog.nyr .ws-gesture::before,dialog.nyr .ws-gesture::after{content:"";width:20px;height:1px;background:currentColor;opacity:.5}
+dialog.nyr .ws-head{gap:9px;min-width:0}dialog.nyr .ws-head .ws-position{margin-inline-start:auto}
+dialog.nyr .ws-head .ws-brand{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}
+dialog.nyr .ws-head :is(.ws-close,.ws-clock){width:41px;height:41px;min-width:41px;flex:none;display:grid;place-items:center}
+dialog.nyr .ws-head .ws-clock{position:relative;padding:0;border:1px solid var(--glass-edge);border-radius:50%;background:#ffffff0c;color:var(--ink)}
+dialog.nyr .ws-head .ws-clock[hidden]{display:none}
+dialog.nyr .ws-clock i{display:block;width:11px;height:12px;border-left:3px solid currentColor;border-right:3px solid currentColor}
+dialog.nyr .ws-clock[aria-pressed=true] i{border:0;border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:10px solid currentColor;transform:translateX(1px)}
+dialog.nyr .ws-seg{height:24px;min-height:24px;position:relative;padding:0;display:grid;align-content:center;isolation:isolate}
+dialog.nyr .ws-seg::after,dialog.nyr .ws-seg[data-state=here]::after{background:var(--faint);height:3px}
+dialog.nyr .ws-seg[data-state=past]::after{background:var(--hint)}
+dialog.nyr .ws-fill{position:absolute;z-index:1;left:0;right:0;top:calc(50% - 1.5px);height:3px;border-radius:4px;background:var(--accent);transform-origin:0 50%;transform:scaleX(0);pointer-events:none}
+dialog.nyr .ws-seg[data-state=here]::after{height:4px}
+dialog.nyr .ws-seg[data-state=here] .ws-fill{height:4px;top:calc(50% - 2px)}
+dialog.nyr .ws-deck[data-rest=true] :is(.ws-glass-lens,.ws-float-ball){animation-play-state:paused!important}
+dialog.nyr .ws-glass-field .ws-float-ball{display:block;position:absolute;pointer-events:none;aspect-ratio:1;border-radius:50%;border:1px solid #fff9;opacity:.85;background:radial-gradient(ellipse at 29% 21%,#fff 0%,#ffffffb5 3.5%,transparent 14%),radial-gradient(ellipse at 74% 82%,#efffff91 1%,transparent 26%),radial-gradient(ellipse at 57% 63%,transparent 38%,#e0c3ff5e 65%,#c2fff05c 79%,#f8fffc99 95%),linear-gradient(134deg,#ffffff33,#eee0ff12 28%,#a7fce832 60%,#f6c6d84f);box-shadow:inset 2px 3px 4px #fff8,inset -3px -4px 7px #cbd9ff99,0 6px 21px -12px #292f4c88;animation:nvr-orbit-a 10s ease-in-out infinite alternate}
+dialog.nyr .ws-float-ball::before{content:"";position:absolute;inset:12% 9% 12% 9%;border-radius:50%;border-bottom:2px solid #ffffff83;transform:rotate(-39deg)}
+dialog.nyr .ws-float-ball.b1{width:clamp(43px,8vw,130px);top:12%;left:10%;animation-duration:12s;animation-delay:-3.7s}
+dialog.nyr .ws-float-ball.b2{width:clamp(31px,4.3vw,82px);bottom:17%;right:5.1%;animation-name:nvr-orbit-b;animation-duration:8.8s;animation-delay:-4s}
+dialog.nyr .ws-float-ball.b3{width:clamp(17px,2.4vw,47px);top:35%;right:7%;animation-duration:7.8s;animation-delay:-2.3s}
+dialog.nyr .ws-deck .ws-glass-lens{animation:nvr-drift-lens 10.2s ease-in-out infinite alternate}
+dialog.nyr .ws-deck .ws-metal{animation:nvr-foil-turn 9s ease-in-out infinite alternate}
+dialog.nyr .ws-deck .ws-metal-glint{animation:nvr-foil-sweep 5.2s ease-in-out infinite alternate}
+dialog.nyr .ws-deck[data-frame=player] .ws-glass-lens{opacity:.55}
+dialog.nyr .ws-deck[data-playing=true] :is(.ws-art-svg,.ws-glass-light,.ws-metal-glint,.ws-metal){animation-play-state:paused!important}
+dialog.nyr .ws-page,dialog.nyr .ws-deck[data-direction=back] .ws-page{animation:none}
+dialog.nyr .ws-deck .ws-glass-sweep{display:none}
+dialog.nyr .ws-glass-sheet{backdrop-filter:none!important}
+dialog.nyr .ws-stage{overflow-anchor:none}
+dialog.nyr .ws-echo{position:absolute;z-index:0;pointer-events:none;border:1px solid #fff8;box-shadow:inset 0 1px 0 #fff8;contain:strict;opacity:0}
+@keyframes nvr-orbit-a{from{transform:translate3d(-12px,-7px,0) scale(.96)}to{transform:translate3d(20px,14px,0) scale(1.055)}}
+@keyframes nvr-orbit-b{from{transform:translate3d(6px,12px,0) scale(1)}to{transform:translate3d(-20px,-12px,0) scale(.95)}}
+@keyframes nvr-drift-lens{0%{transform:translate3d(-2%,3%,0) rotate(-6deg)}60%{transform:translate3d(2%,-2%,0) rotate(2deg)}100%{transform:translate3d(3%,-3%,0) rotate(5deg)}}
+@media(min-width:721px){dialog.nyr .ws-deck[data-frame=player] .ws-glass-lens{right:4%;top:19%;width:min(28vw,43vh,400px)}}
+@media(max-width:720px){dialog.nyr .ws-deck{--grid-pad:clamp(12px,3.5vw,23px);grid-template-rows:24px 45px minmax(0,1fr) 29px}
+ dialog.nyr .ws-deck[data-frame=player] .ws-glass-lens{width:clamp(88px,29vw,140px);top:11.5%;right:2%;opacity:.57}
+ dialog.nyr .ws-deck[data-theme=ice] .ws-glass-sheet{background:linear-gradient(137deg,#daf0e3ef,#bfdccfdc 66%,#d1e4d7e8)}
+ dialog.nyr .ws-float-ball.b1{left:6%;top:17%}dialog.nyr .ws-float-ball.b3{top:68%;right:2%}}
+@media(max-height:520px){dialog.nyr .ws-deck{grid-template-rows:20px 40px minmax(0,1fr) 17px;padding-block-start:max(3px,env(safe-area-inset-top,0px));padding-block-end:max(3px,env(safe-area-inset-bottom,0px))}
+ dialog.nyr .ws-head :is(.ws-close,.ws-clock){width:36px;height:36px;min-width:36px}dialog.nyr .ws-gesture{font-size:9px}}
+@media(prefers-reduced-motion:reduce){dialog.nyr .ws-deck :is(.ws-glass-lens,.ws-float-ball,.ws-metal,.ws-metal-glint){animation:none!important;transform:none!important}dialog.nyr .ws-echo{display:none}dialog.nyr .ws-fill{animation:none}}
+@media(forced-colors:active){dialog.nyr .ws-echo{display:none}dialog.nyr .ws-seg[data-state=here] .ws-fill{background:Highlight}}
+
+
+dialog.nyr .ws-clock i{border-radius:0}
+
+/* Local circles: one clipped, draggable sheet. The sources never leave this device. */
+dialog.nyr .ws-cloud-wrap{display:block;width:min(100%,520px);margin:7px 0;min-width:0}
+dialog.nyr .ws-circle-cloud{position:relative;isolation:isolate;width:100%;height:clamp(128px,20svh,200px);overflow:hidden;contain:layout paint;border-radius:26px;
+ background:radial-gradient(ellipse at 63% 123%,#bacabd66,transparent 58%),radial-gradient(ellipse at 13% -16%,#abe3c77a,transparent 53%),linear-gradient(125deg,#183d36,#203a46 47%,#353951 84%,#283e46);
+ border:1px solid #e6fff6aa;box-shadow:inset 0 1px 0 #fff7,inset 0 -7px 24px #172a3c35;cursor:grab;touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+dialog.nyr .ws-circle-cloud.is-panning,dialog.nyr .ws-circle-cloud.is-panning *{cursor:grabbing!important}
+dialog.nyr .ws-circle-cloud::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.38;background-image:radial-gradient(#e3fff5 0.7px,transparent 1.1px);background-size:13px 13px;mask-image:linear-gradient(110deg,#000,transparent 47%,#000)}
+dialog.nyr .ws-circle-cloud::after{content:"";position:absolute;z-index:-1;pointer-events:none;inset:20% 5%;border:1px solid #e8fff337;border-radius:50%;transform:rotate(-13deg);box-shadow:0 12px 0 -11px #b0f4e077}
+dialog.nyr .ws-cloud-brand{position:absolute;inset:10px auto auto 14px;color:#dcfff2ae;font:650 8px/1 ui-monospace,monospace;letter-spacing:.13em;pointer-events:none}
+dialog.nyr .ws-circle-cloud .ws-cloud-plane{position:absolute;left:50%;top:50%;display:block;width:min(94%,330px);max-width:330px;height:90%;margin:0;padding:0;transform-origin:center}
+dialog.nyr .ws-cloud-plane .ws-circle-choice,dialog.nyr .ws-cloud-plane .ws-circle-choice[aria-pressed=true]{position:absolute;left:35%;top:56%;display:block;width:auto;min-height:0;padding:0;transform:translate(-50%,-50%);border-radius:50%;line-height:1;cursor:pointer;background:transparent;outline-offset:3px;box-shadow:none}
+dialog.nyr .ws-cloud-plane .ws-circle-choice:nth-child(2){left:63%;top:44%}
+dialog.nyr .ws-cloud-plane .ws-circle-choice[aria-pressed=true]{z-index:2}
+dialog.nyr .ws-cloud-plane .ws-circle-choice:is(:focus-visible,:hover){z-index:3}
+dialog.nyr .ws-cloud-plane .ws-circle-face{position:relative;isolation:isolate;display:grid;place-items:center;width:clamp(79px,25vw,130px);height:auto;max-height:none;aspect-ratio:1;border:1.5px solid #d5f6e8aa;border-radius:100%;overflow:hidden;outline:0;background:radial-gradient(ellipse at 25% 19%,#cdfff286,transparent 37%),radial-gradient(ellipse at 67% 98%,#91d5b29c,transparent 38%),linear-gradient(139deg,#416e60,#365866 55%,#294756);box-shadow:inset 2px 3px 4px #f6fff57a,inset -3px -4px 8px #fff3,0 6px 12px -3px #0f172b80}
+dialog.nyr .ws-cloud-plane .ws-circle-choice:nth-child(2) .ws-circle-face{width:clamp(73px,22vw,115px);background:radial-gradient(ellipse at 30% 16%,#ffe4ec99,transparent 36%),radial-gradient(ellipse at 85% 85%,#ffbca785,transparent 47%),linear-gradient(135deg,#9b718a,#735b78 49%,#3e4c67)}
+dialog.nyr .ws-cloud-plane .ws-circle-choice[aria-pressed=true] .ws-circle-face{outline:2px solid #effff7;outline-offset:2px}
+dialog.nyr .ws-circle-cloud .ws-circle-face::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,#ffffff22,transparent 26%,transparent 56%,#172b388c);box-shadow:inset 0 2px 2px #fefefe59;pointer-events:none;z-index:3}
+dialog.nyr .ws-cloud-plane .ws-circle-no{position:absolute;inset:auto;z-index:0;color:#e5fff3d4;font:italic 600 clamp(28px,6.1vw,39px)/1 Georgia,serif;letter-spacing:-.08em;background:none;padding:0;transform:translateY(-3px)}
+dialog.nyr .ws-cloud-plane .ws-circle-title{position:absolute;inset:auto 0 13%;margin:0;z-index:4;font:600 10px/1.1 ui-monospace,monospace;letter-spacing:.05em;color:white;text-shadow:0 1px 4px #08161f}
+dialog.nyr .ws-cloud-plane .ws-circle-availability{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+dialog.nyr .ws-cloud-plane :is(canvas.ws-circle-thumb,video.ws-circle-live){position:absolute;inset:0;z-index:1;display:block;width:100%;height:100%;max-width:none;margin:0;padding:0;border:0;border-radius:inherit;pointer-events:none;object-fit:cover}
+dialog.nyr .ws-cloud-plane video.ws-circle-live{visibility:hidden;z-index:2}
+dialog.nyr .ws-media[data-playing=true] .ws-cloud-plane video.ws-circle-live{visibility:visible}
+dialog.nyr .ws-cloud-caption{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0}
+dialog.nyr .ws-cloud-hint{color:var(--hint);line-height:1.25;font-size:10px}
+dialog.nyr .ws-cloud-toolbar{display:flex;gap:1px;align-items:center;flex-shrink:0}
+dialog.nyr .ws-cloud-toolbar .ws-cloud-tool{height:34px;min-height:34px;min-width:34px;border:0;box-shadow:none;border-radius:11px;padding:4px 6px;background:transparent;font:650 16px/1 system-ui,sans-serif}
+dialog.nyr .ws-cloud-toolbar .ws-cloud-tool:last-child{font-size:11px}
+dialog.nyr .ws-cloud-toolbar .ws-cloud-tool:focus-visible{outline-offset:-1px}
+dialog.nyr .ws-media:has(.ws-circle-cloud) .ws-local-state:empty{display:none}
+dialog.nyr .ws-media:has(.ws-circle-cloud) .ws-caption{margin-top:5px}
+@media(min-width:721px){dialog.nyr .ws-cloud-plane .ws-circle-face{width:clamp(95px,17vh,133px)}dialog.nyr .ws-cloud-plane .ws-circle-choice:nth-child(2) .ws-circle-face{width:clamp(84px,15.4vh,123px)}}
+@media(max-height:650px){dialog.nyr .ws-circle-cloud{height:128px;border-radius:19px}dialog.nyr .ws-cloud-plane .ws-circle-face{width:82px}dialog.nyr .ws-cloud-plane .ws-circle-choice:nth-child(2) .ws-circle-face{width:75px}dialog.nyr .ws-cloud-caption{margin:1px 0}}
+@media(forced-colors:active){dialog.nyr .ws-circle-cloud{border:1px solid CanvasText}dialog.nyr .ws-cloud-plane .ws-circle-choice[aria-pressed=true] .ws-circle-face{outline:3px solid Highlight}dialog.nyr .ws-cloud-brand{color:CanvasText}}
+
+/* A short physical turn on first visit. The silver rims and opposite lens
+   angles share a 3D axis; panning/zooming lives on a separate parent. */
+dialog.nyr .ws-circle-cloud{perspective:700px;perspective-origin:50% 43%}
+dialog.nyr .ws-circle-cloud .ws-cloud-plane,dialog.nyr .ws-cloud-axis,dialog.nyr .ws-cloud-drum{transform-style:preserve-3d}
+dialog.nyr .ws-cloud-axis,dialog.nyr .ws-circle-cloud .ws-cloud-drum{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;gap:0;align-items:initial}
+dialog.nyr .ws-cloud-axis{transform:rotateX(-8deg) rotateY(0deg)}
+dialog.nyr .ws-cloud-rim{pointer-events:none;position:absolute;left:8%;top:50%;width:84%;height:76%;border-radius:50%;transform:translateY(-50%) rotateX(74deg);border:1px solid #d5f7e890;box-shadow:0 2px 0 #afc8cf85,inset 0 1px 0 #fff8,0 5px 0 -2px #283e57aa}
+dialog.nyr .ws-rim-back{top:26%;background:radial-gradient(ellipse at 38% 30%,#bbf5ed26,transparent 58%),linear-gradient(20deg,#698f8b19,#a6c9d035);border-top:2px solid #e8fff39c}
+dialog.nyr .ws-rim-front{top:79%;border:2px solid #dbebdb94;border-bottom-color:#dafff7ba;background:linear-gradient(20deg,#173e4540,#a6c9d015);box-shadow:inset 0 2px #fff3,0 2px #152b3bab,0 3px #d2e7d36b,0 6px 6px #101a2933}
+dialog.nyr .ws-cloud-axis::after{content:"";position:absolute;pointer-events:none;inset:13% 8%;border-radius:34% / 25%;transform:translateZ(-29px);background:repeating-linear-gradient(90deg,transparent 0 17px,#cbf2d627 17.5px 18.5px,transparent 19px 24px),linear-gradient(90deg,#9ec6b610,transparent 29%,#b1cecc15 62%,transparent);border-left:1px solid #cfede83b;border-right:1px solid #cfede832}
+dialog.nyr .ws-cloud-drum .ws-circle-choice{transform:translate(-50%,-50%) translateZ(21px) rotateY(-14deg);backface-visibility:hidden}
+dialog.nyr .ws-cloud-drum .ws-circle-choice:nth-child(2){transform:translate(-50%,-50%) translateZ(5px) rotateY(17deg)}
+dialog.nyr .ws-cloud-drum .ws-circle-choice:only-child{left:50%;top:50%}
+@media(prefers-reduced-motion:reduce){dialog.nyr .ws-circle-cloud{perspective:none}dialog.nyr .ws-cloud-axis{transform:none}dialog.nyr .ws-cloud-drum .ws-circle-choice,dialog.nyr .ws-cloud-drum .ws-circle-choice:nth-child(2){transform:translate(-50%,-50%)}dialog.nyr .ws-cloud-rim,dialog.nyr .ws-cloud-axis::after{display:none}}
+
+
+/* Projected empty planes must not eclipse the button behind them. */
+dialog.nyr .ws-circle-cloud :is(.ws-cloud-plane,.ws-cloud-axis,.ws-cloud-drum){pointer-events:none}
+dialog.nyr .ws-circle-cloud button.ws-circle-choice{pointer-events:auto}
+dialog.nyr .ws-circle-cloud .ws-circle-choice *{pointer-events:none}
+
+/* A real studio render, baked once in Blender. No GPU renderer, sensors or canvas. */
+dialog.nyr .ws-deck[data-theme=flame] .ws-art{top:3%;bottom:auto;left:auto;right:0;width:36%;height:94%;opacity:1!important;filter:none;overflow:clip;pointer-events:none;display:grid;place-items:center}
+dialog.nyr .ws-deck[data-theme=flame] .ws-art-svg{display:none}
+dialog.nyr .ws-deck[data-theme=flame] .ws-art::after,dialog.nyr .ws-deck[data-theme=flame] .ws-figure::after{content:"";display:block;width:100%;height:100%;background:url("./nvr-studio-mic.webp") center / contain no-repeat;pointer-events:none;user-select:none;animation:nvr-mic-suspend 8s ease-in-out infinite alternate}
+dialog.nyr .ws-deck[data-theme=flame] .ws-art::after{height:min(75vh,665px);max-height:88%}
+dialog.nyr .ws-deck[data-theme=flame] .ws-figure::after{display:none}
+@keyframes nvr-mic-suspend{from{transform:translateY(.45%) rotate(-1.5deg)}to{transform:translateY(-.8%) rotate(1.15deg)}}
+@media(max-width:720px){
+ dialog.nyr .ws-deck[data-theme=flame] .ws-art{display:none}
+ dialog.nyr .ws-deck[data-theme=flame] .ws-figure{display:grid;grid-template-columns:minmax(0,1fr) clamp(79px,29vw,140px);grid-template-rows:auto auto;align-content:center;align-items:end;column-gap:6px;row-gap:2px;margin:3px 0 11px;}
+ dialog.nyr .ws-deck[data-theme=flame] .ws-figure strong{grid-area:1/1;align-self:end;color:var(--ink);font-size:clamp(54px,17vw,90px)}
+ dialog.nyr .ws-deck[data-theme=flame] .ws-figure .ws-unit{grid-area:2/1;align-self:start}
+ dialog.nyr .ws-deck[data-theme=flame] .ws-figure::after{display:block;grid-area:1/2/3/3;height:clamp(102px,19vh,166px);align-self:center;justify-self:center}
+}
+@media(max-width:720px) and (max-height:590px){dialog.nyr .ws-deck[data-theme=flame] .ws-figure::after{height:92px}}
+@media(prefers-reduced-motion:reduce){dialog.nyr .ws-deck[data-theme=flame] :is(.ws-art,.ws-figure)::after{animation:none!important}}
+dialog.nyr .ws-deck[data-rest=true][data-theme=flame] :is(.ws-art,.ws-figure)::after,dialog.nyr .ws-deck[data-playing=true][data-theme=flame] :is(.ws-art,.ws-figure)::after{animation-play-state:paused!important}
+
+dialog.nyr .ws-anecdote{position:relative;isolation:isolate;touch-action:pan-y}
+dialog.nyr .ws-anecdote[data-spinning=true] .ws-card-body{opacity:.08}
+dialog.nyr .ws-journal-viewport{position:absolute;inset:0 0 42px;z-index:2;display:grid;place-items:center;overflow:hidden;border-radius:20px;perspective:710px;pointer-events:none;background:radial-gradient(ellipse at 50% 49%,#ffe4b9e8 0%,#cddddfa8 46%,#f2ecd433 100%)}
+dialog.nyr .ws-journal-rotor{width:min(36%,160px);aspect-ratio:1.04;transform-style:preserve-3d;position:relative;--radius:clamp(83px,15vw,184px)}
+dialog.nyr .ws-journal-frame{display:grid;grid-template-rows:minmax(0,1fr) auto;position:absolute;inset:0;padding:4px 4px 0;border-radius:9px;overflow:hidden;backface-visibility:hidden;transform:rotateY(var(--a)) translateZ(var(--radius));background:#fffaf0;color:#3c2923;border:1px solid #fff9;box-shadow:0 5px 12px #50382e30}
+dialog.nyr .ws-journal-frame img{display:block;width:100%;height:100%;min-height:0;object-fit:cover;border-radius:5px}
+dialog.nyr .ws-journal-frame small{font:650 8px ui-monospace,monospace;text-align:left;padding:3px 4px;letter-spacing:.1em}
+@media(prefers-reduced-motion:reduce){dialog.nyr .ws-journal-viewport{display:none!important}}
+
